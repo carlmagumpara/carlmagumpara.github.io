@@ -141,9 +141,10 @@ function Page() {
 
               <LocalTime />
 
+              <VisitorStatsCard />
+
               <LastPlayedBanner />
 
-              <VisitorStatsCard />
             </div>
           </div>
 
