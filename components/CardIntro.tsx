@@ -119,9 +119,9 @@ function measureCard(card: CardState) {
   card.start = grabPoint(rect, card.dx, card.dy, card.rotate, card.scale)
   card.end = grabPoint(rect, 0, 0, 0, 1)
   const dist = distance(card.start, card.end)
-  card.travelMs = onScreen ? clamp(dist * 0.6, 220, 420) : 150
-  card.dragMs = onScreen ? clamp(dist * 0.9, 430, 720) : 240
-  card.gapMs = onScreen ? 100 : 40
+  card.travelMs = onScreen ? clamp(dist * 0.48, 180, 340) : 120
+  card.dragMs = onScreen ? clamp(dist * 0.72, 340, 580) : 190
+  card.gapMs = onScreen ? 70 : 30
 }
 
 export function CardIntro() {
