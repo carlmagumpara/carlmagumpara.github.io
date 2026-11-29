@@ -1,6 +1,6 @@
 import type { PageContextClient } from 'vike/types'
-import { beginBoxTransition } from '../lib/page-transition'
+import { beginPageTransition } from '../lib/page-transition'
 
-export async function onPageTransitionStart(pageContext: Partial<PageContextClient>) {
-  await beginBoxTransition(pageContext.isBackwardNavigation)
+export async function onPageTransitionStart(_pageContext: Partial<PageContextClient>) {
+  await beginPageTransition()
 }

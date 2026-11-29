@@ -1,23 +1,29 @@
-// A 3D box page transition for Vike's lifecycle hooks.
+// A "fade down, then fade up" page transition for Vike's lifecycle hooks.
 //
 // The page being left is snapshotted into a fixed "stage" that sits above the
-// live content. Once Vike has rendered the next route, that snapshot and a
-// snapshot of the new page become two adjacent faces of a CSS 3D box. Rotating
-// the box 90° around its vertical axis brings the next page to the front — it
-// looks like one face of a box swinging away to reveal the face behind it.
+// live content. Once Vike has rendered the next route, a snapshot of the new
+// page is layered on top. The old page fades down and out, then the new page
+// fades up into place. This runs on every navigation.
 //
 // The real [data-page-content] node is never moved or replaced; it is only
 // hidden while the stage covers it, so React/Vike stay in control of the DOM.
 
-const ROTATION_MS = 720
+const EXIT_MS = 300
+const ENTRANCE_MS = 440
+const EXIT_EASING = 'cubic-bezier(0.4, 0, 1, 1)'
+const ENTRANCE_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)'
+const FADE_DISTANCE = 56
 const SAFETY_TIMEOUT_MS = 3000
-const EASING = 'cubic-bezier(0.76, 0, 0.24, 1)'
 
-// -1 = forward: turn left, revealing the face on the right.
-//  1 = backward: turn right, revealing the face on the left.
-type Direction = -1 | 1
+const EXIT_FRAMES: Keyframe[] = [
+  { transform: 'translateY(0)', opacity: 1 },
+  { transform: `translateY(${FADE_DISTANCE}px)`, opacity: 0 }
+]
+const ENTRANCE_FRAMES: Keyframe[] = [
+  { transform: `translateY(${FADE_DISTANCE}px)`, opacity: 0 },
+  { transform: 'translateY(0)', opacity: 1 }
+]
 
-let direction: Direction = -1
 let safetyTimer: number | undefined
 let stage: HTMLElement | null = null
 let liveContent: HTMLElement | null = null
@@ -49,70 +55,57 @@ function cleanup(): void {
 }
 
 /**
- * Clone the routed content into a box face. The clone is offset by the current
- * scroll position so it aligns with what the visitor was actually looking at.
+ * Clone the routed content into a transition face. The clone is offset by the
+ * current scroll position so it aligns with what the visitor was actually
+ * looking at.
  */
-function makeFace(source: HTMLElement, transform: string, scrollY: number) {
+function makeFace(source: HTMLElement, scrollY: number, variant: 'outgoing' | 'incoming') {
   const face = document.createElement('div')
-  face.className = 'box-face'
-  face.style.transform = transform
+  face.className = `page-transition-face page-transition-face--${variant}`
   face.setAttribute('aria-hidden', 'true')
 
   const clone = source.cloneNode(true) as HTMLElement
   clone.removeAttribute('data-page-content')
-  clone.classList.add('box-face__content')
+  clone.classList.add('page-transition-face__content')
   clone.style.visibility = 'visible' // the live node may be hidden at this point
   clone.style.transform = `translateY(${-scrollY}px)`
   clone.setAttribute('aria-hidden', 'true')
   clone.setAttribute('inert', '')
   face.appendChild(clone)
 
-  // A light/shadow gradient adds depth as the face turns away or comes forward.
-  const shade = document.createElement('div')
-  shade.className = 'box-face__shade'
-  face.appendChild(shade)
+  return face
+}
 
-  return { face, shade }
+/** Park the incoming face below its final spot and transparent until its turn. */
+function applyStartState(element: HTMLElement, keyframes: Keyframe[]): void {
+  const first = keyframes[0]
+  if (first.opacity !== undefined) element.style.opacity = String(first.opacity)
+  if (first.transform !== undefined) element.style.transform = String(first.transform)
 }
 
 /**
- * Take the snapshot of the current page before Vike swaps in the next one.
- * Nothing visibly moves yet — the snapshot simply covers the live content —
- * so the actual rotation can run with both faces present in endBoxTransition.
+ * Snapshot the current page before Vike swaps in the next one. Nothing moves
+ * yet — the clone simply covers the live content — so the transition can run
+ * with both faces present in endPageTransition.
  */
-export function beginBoxTransition(isBackwardNavigation?: boolean | null): Promise<void> {
+export function beginPageTransition(): Promise<void> {
   if (typeof window === 'undefined' || typeof document === 'undefined') return Promise.resolve()
 
   // A previous transition may still be running (rapid clicks / aborted nav).
   cleanup()
 
-  // Leaving home moves forward into a section; any other origin (or a browser
-  // Back action, including "← Back to home") turns the box the other way.
-  const isBackward = Boolean(isBackwardNavigation) || window.location.pathname !== '/'
-  direction = isBackward ? 1 : -1
-
   const content = getContent()
   if (!content || prefersReducedMotion()) return Promise.resolve()
 
-  const scrollY = window.scrollY
   liveContent = content
   content.style.visibility = 'hidden'
 
   const stageElement = document.createElement('div')
-  stageElement.className = 'box-transition-stage'
-  const box = document.createElement('div')
-  box.className = 'box-transition-box'
-  stageElement.appendChild(box)
+  stageElement.className = 'page-transition-stage'
   document.body.appendChild(stageElement)
   stage = stageElement
 
-  // Half the viewport width is the centre-to-face distance of a box whose
-  // front face fills the screen, so adjacent faces meet without a gap. The
-  // matching negative offset keeps that face at 1:1 scale on the screen plane.
-  const halfDepth = window.innerWidth / 2
-  box.style.transform = `translateZ(${-halfDepth}px)`
-  const { face } = makeFace(content, `translateZ(${halfDepth}px)`, scrollY)
-  box.appendChild(face)
+  stageElement.appendChild(makeFace(content, window.scrollY, 'outgoing'))
 
   // If the end hook never arrives, make sure the page can't stay hidden.
   // Check identity so a stale timer can never tear down a newer transition.
@@ -123,64 +116,43 @@ export function beginBoxTransition(isBackwardNavigation?: boolean | null): Promi
   return Promise.resolve()
 }
 
-/** Rotate the box so the freshly rendered page becomes the front face. */
-export function endBoxTransition(): void {
+/** Fade the old page down, then fade the freshly rendered page up. */
+export function endPageTransition(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
   window.clearTimeout(safetyTimer)
   safetyTimer = undefined
 
   const content = getContent()
-  if (!stage || !content || prefersReducedMotion()) {
+  const outgoingFace = stage?.querySelector<HTMLElement>('.page-transition-face--outgoing')
+  if (!stage || !content || !outgoingFace || prefersReducedMotion()) {
     cleanup()
     return
   }
 
   const capturedStage = stage
-  const box = stage.querySelector<HTMLElement>('.box-transition-box')
-  const outgoingFace = box?.querySelector<HTMLElement>('.box-face')
-  const outgoingShade = outgoingFace?.querySelector<HTMLElement>('.box-face__shade')
-  if (!box || !outgoingFace || !outgoingShade) {
-    cleanup()
-    return
-  }
+  const incomingFace = makeFace(content, window.scrollY, 'incoming')
+  applyStartState(incomingFace, ENTRANCE_FRAMES)
+  stage.appendChild(incomingFace)
 
-  const halfDepth = window.innerWidth / 2
-  // Forward reveals the right face; backward reveals the left face.
-  const incomingTransform =
-    direction === -1
-      ? `rotateY(90deg) translateZ(${halfDepth}px)`
-      : `rotateY(-90deg) translateZ(${halfDepth}px)`
-  const targetRotation = direction === -1 ? -90 : 90
-
-  const { face: incomingFace, shade: incomingShade } = makeFace(content, incomingTransform, window.scrollY)
-  box.appendChild(incomingFace)
-
-  const options: KeyframeAnimationOptions = {
-    duration: ROTATION_MS,
-    easing: EASING,
+  const exitAnimation = outgoingFace.animate(EXIT_FRAMES, {
+    duration: EXIT_MS,
+    easing: EXIT_EASING,
     fill: 'forwards'
-  }
-
-  // Pull the box back by half its depth so the face currently at the front
-  // sits on the screen plane (no perspective zoom); the incoming face swings
-  // into that same plane as the box turns. Both faces ride on the same box,
-  // so the rotation reads as one solid object.
-  const base = `translateZ(${-halfDepth}px)`
-  const spin = box.animate(
-    [
-      { transform: `${base} rotateY(0deg) scale(1)` },
-      { transform: `${base} rotateY(${targetRotation / 2}deg) scale(0.96)` },
-      { transform: `${base} rotateY(${targetRotation}deg) scale(1)` }
-    ],
-    options
-  )
-  outgoingShade.animate([{ opacity: 0 }, { opacity: 0.55 }], options)
-  incomingShade.animate([{ opacity: 0.65 }, { opacity: 0 }], options)
+  })
 
   // A rapid second navigation cancels this animation; don't let its rejected
   // promise clean up the *new* stage that replaced this one.
   const finish = () => {
     if (stage === capturedStage) cleanup()
   }
-  void spin.finished.then(finish, finish)
+
+  void exitAnimation.finished.then(() => {
+    if (stage !== capturedStage) return
+    const entranceAnimation = incomingFace.animate(ENTRANCE_FRAMES, {
+      duration: ENTRANCE_MS,
+      easing: ENTRANCE_EASING,
+      fill: 'forwards'
+    })
+    void entranceAnimation.finished.then(finish, finish)
+  }, finish)
 }

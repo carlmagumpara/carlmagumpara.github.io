@@ -1,5 +1,5 @@
-import { endBoxTransition } from '../lib/page-transition'
+import { endPageTransition } from '../lib/page-transition'
 
 export function onPageTransitionEnd() {
-  endBoxTransition()
+  endPageTransition()
 }
