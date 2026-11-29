@@ -1,25 +1,29 @@
+import { FiCalendar, FiUsers } from 'react-icons/fi'
 import { CountUp } from './CountUp'
 import { usePresence } from './LivePresence'
 
 /**
- * All-time and daily unique visitor counts. The provider keeps these fresh via
- * the shared presence socket, so the badge updates as other people arrive.
+ * All-time and daily unique visitor counts as compact icon + number badges.
+ * The provider keeps these fresh via the shared presence socket.
  */
 export function UniqueVisitors() {
   const { visitorStats } = usePresence()
   if (!visitorStats) return null
 
   return (
-    <div className="unique-visitor-badge" role="status" aria-live="polite" title="Unique visitors">
-      <span className="tabular-nums">
-        <CountUp value={visitorStats.total} /> unique visitors
-      </span>
-      <span className="visitor-stat-divider" aria-hidden="true">
-        ·
-      </span>
-      <span className="tabular-nums">
-        <CountUp value={visitorStats.today} /> today
-      </span>
-    </div>
+    <>
+      <div className="visitor-badge" role="status" aria-live="polite" title="Unique visitors">
+        <FiUsers className="visitor-stat-icon" aria-hidden="true" />
+        <span className="tabular-nums">
+          <CountUp value={visitorStats.total} />
+        </span>
+      </div>
+      <div className="visitor-badge" role="status" aria-live="polite" title="Visitors today">
+        <FiCalendar className="visitor-stat-icon" aria-hidden="true" />
+        <span className="tabular-nums">
+          <CountUp value={visitorStats.today} />
+        </span>
+      </div>
+    </>
   )
 }

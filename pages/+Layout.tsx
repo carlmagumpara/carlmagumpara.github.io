@@ -27,9 +27,8 @@ function Layout({ children }: { children: React.ReactNode }) {
         <AnalyticsTracker />
         <Loader onDone={handleLoaderDone} />
         <ZoomEffects />
-        {/* Both controls share one fixed anchor so they stay side by side. */}
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 sm:top-6 sm:right-6">
-          <HeartButton />
+        {/* The theme toggle stays in the top-right control cluster. */}
+        <div className="fixed top-4 right-4 z-50 sm:top-6 sm:right-6">
           <ThemeToggle />
         </div>
         <LiveCursors />
@@ -39,6 +38,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         <div className="visitor-stats">
           <UniqueVisitors />
           <LiveVisitors />
+          <HeartButton />
         </div>
         {/*<PhysicsPlayground />*/}
         {/* Routed content fades on navigation; the fixed controls above stay put. */}
