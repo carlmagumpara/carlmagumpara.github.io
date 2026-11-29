@@ -11,10 +11,13 @@ type LastPlayed = {
   playedAt: string | null
 }
 
+type NextTrack = Pick<LastPlayed, 'track' | 'artist' | 'album' | 'image' | 'url'>
+
 type SpotifyStatus = LastPlayed & {
   playing: boolean
   progressMs?: number | null
   durationMs?: number | null
+  next?: NextTrack | null
 }
 
 type ProgressAnchor = {
@@ -102,6 +105,10 @@ export function LastPlayedBanner() {
     return { current, duration, percent: Math.min(100, (current / duration) * 100) }
   })()
 
+  // The queue is only meaningful while something is playing, and older
+  // Spotify tokens don't have the playback-state scope to read it.
+  const upNext = status.playing ? status.next : null
+
   return (
     <section className="card overflow-hidden sm:col-span-2">
       <a
@@ -111,7 +118,7 @@ export function LastPlayedBanner() {
         className="group relative flex items-center gap-4 overflow-hidden p-4 sm:p-5"
         aria-label={`${status.playing ? 'Now playing' : 'Last played'} on Spotify: ${status.track} by ${status.artist}${
           progress ? `, ${formatTime(progress.current)} of ${formatTime(progress.duration)}` : ''
-        }`}
+        }${upNext?.track ? `, up next: ${upNext.track} by ${upNext.artist}` : ''}`}
       >
         <img
           src={status.image}
@@ -137,6 +144,24 @@ export function LastPlayedBanner() {
           </div>
           <p className="truncate text-base font-semibold sm:text-lg">{status.track}</p>
           <p className="truncate text-xs text-white/75 sm:text-sm">{status.artist}</p>
+
+          {upNext?.track && (
+            <div className="mt-2 flex min-w-0 items-center gap-2 border-t border-white/15 pt-2">
+              {upNext.image && (
+                <img
+                  src={upNext.image}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 rounded object-cover"
+                />
+              )}
+              <span className="label-eyebrow shrink-0 text-[10px] text-white/60">Up next</span>
+              <span className="min-w-0 truncate text-xs text-white/85">
+                {upNext.track}
+                {upNext.artist && <span className="text-white/60"> — {upNext.artist}</span>}
+              </span>
+            </div>
+          )}
         </div>
 
         <img

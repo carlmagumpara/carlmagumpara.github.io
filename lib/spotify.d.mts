@@ -1,3 +1,11 @@
+export type SpotifyNextTrack = {
+  track: string
+  artist: string
+  album: string
+  image: string
+  url: string
+}
+
 export type SpotifyStatus = {
   playing: boolean
   track: string
@@ -6,6 +14,9 @@ export type SpotifyStatus = {
   image: string
   url: string
   playedAt: string | null
+  progressMs?: number | null
+  durationMs?: number | null
+  next?: SpotifyNextTrack | null
 }
 
 export function loadSpotifyEnv(): void

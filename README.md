@@ -121,7 +121,7 @@ endpoints must stay deployed on Vercel:
 | Endpoint | File | Purpose |
 | --- | --- | --- |
 | `/api/github` | `api/github.mjs` | Live GitHub profile / follower count |
-| `/api/spotify` | `api/spotify.mjs` | Live "last played" track |
+| `/api/spotify` | `api/spotify.mjs` | Live "last played" track + "Up next" queue item |
 | `/api/cursor` | `api/cursor.mjs` | WebSocket hub for live cursors, visitor count, and sent hearts |
 | `/api/visitors` | `api/visitors.mjs` | Unique visitor counter (total + today) |
 | `/api/hearts` | `api/hearts.mjs` | Unique heart counter (one per visitor), backed by Upstash Redis |
@@ -245,7 +245,9 @@ If you are adding this from scratch, create that file at
 Spotify data is no longer refreshed by `npm run dev` or `npm run build`. Builds
 use the committed `data/last-played.json` as-is; run `npm run spotify` locally when
 you want to update it, then commit the change. If the refresh token rotates, update
-the repository secret.
+the repository secret. Showing the live "Up next" track additionally requires a
+token authorized with `user-read-currently-playing` and `user-read-playback-state`;
+see `_docs/SPOTIFY_SETUP.md` for the re-authorization URL.
 
 ### Repository variables for the API URLs
 

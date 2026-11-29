@@ -42,6 +42,9 @@ try {
   const { playing, progressMs, durationMs, ...lastPlayed } = status
   await writeFile(outputFile, `${JSON.stringify(lastPlayed, null, 2)}\n`)
   console.log(`[spotify] ${playing ? 'Now playing' : 'Last played'}: ${lastPlayed.track} - ${lastPlayed.artist}`)
+  if (lastPlayed.next?.track) {
+    console.log(`[spotify] Up next: ${lastPlayed.next.track} - ${lastPlayed.next.artist}`)
+  }
 } catch (error) {
   console.warn(`[spotify] Could not update last played track: ${error.message}`)
   console.warn('[spotify] Keeping the existing data/last-played.json fallback.')
