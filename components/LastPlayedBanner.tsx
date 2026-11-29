@@ -155,9 +155,11 @@ export function LastPlayedBanner() {
             aria-valuenow={Math.round(progress.current)}
           >
             <div
-              className="h-full bg-white/80 transition-[width] duration-500 ease-linear"
+              className="relative h-full bg-[#1DB954] transition-[width] duration-500 ease-linear"
               style={{ width: `${progress.percent}%` }}
-            />
+            >
+              <span className="absolute top-1/2 right-0 h-2.5 w-2.5 -translate-y-1/2 translate-x-1/2 rounded-full bg-[#1DB954]" />
+            </div>
           </div>
         )}
       </a>
