@@ -126,7 +126,7 @@ endpoints must stay deployed on Vercel:
 | `/api/visitors` | `api/visitors.mjs` | Unique visitor counter (total + today) |
 | `/api/hearts` | `api/hearts.mjs` | Unique heart counter (one per visitor), backed by Upstash Redis |
 | `/api/analytics` | `api/analytics.mjs` | Page-view/click events and aggregates for `/analytics` |
-| `/api/chat` | `api/chat.mjs` | Chat REST API + Socket.IO (messages, sessions, presence) |
+| `/api/chat/*`, `/api/chat/socket` | `api/chat/socket.mjs` | Chat REST API + Socket.IO (messages, sessions, presence) |
 
 The `/analytics` page shows total views, daily views, top pages, most-clicked
 elements, and a viewport heat map. It uses the same Upstash Redis credentials as
@@ -368,7 +368,7 @@ runtime routing is working as intended.
 | `lib/analytics.mjs`, `lib/analytics-client.ts` | Analytics storage/aggregation and shared client types |
 | `components/AnalyticsTracker.tsx` | Records page views and batched clicks |
 | `data/github.json`, `data/last-played.json` | Build-time data and fallback |
-| `api/chat.mjs`, `lib/chat-server.mjs` | Chat HTTP API + Socket.IO function (shared with `vite dev`) |
+| `api/chat/socket.mjs`, `lib/chat-server.mjs` | Chat HTTP API + Socket.IO function (shared with `vite dev`) |
 | `lib/chat-auth.mjs`, `lib/chat-store.mjs` | Sessions, CSRF, rate limits, Upstash persistence |
 | `lib/chat-config.js`, `lib/chat-client.js`, `lib/cn.js` | Browser chat config, API/socket client, `twMerge` helper |
 | `components/ChatWidget.jsx`, `components/ChatAdmin.jsx` | Visitor widget and private inbox/login |

@@ -3,6 +3,12 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist/client",
+  "rewrites": [
+    {
+      "source": "/api/chat/:path*",
+      "destination": "/api/chat/socket"
+    }
+  ],
   "redirects": [
     {
       "source": "/:path((?!api/|chat|assets/).*)",
