@@ -6,6 +6,7 @@ import { getSpotifyStatus } from './lib/spotify.mjs'
 import { getGithubProfile } from './lib/github.mjs'
 import { createCursorHub } from './lib/cursor-hub.mjs'
 import { createVisitorsHandler } from './lib/visitors.mjs'
+import { createHeartsHandler } from './lib/hearts.mjs'
 import { createAnalyticsHandler } from './lib/analytics.mjs'
 
 // Vercel serves /api/spotify in production; this mirrors it for `vite dev`.
@@ -62,6 +63,20 @@ function visitorsApiDev(): Plugin {
   }
 }
 
+// Vercel serves /api/hearts in production; this mirrors it for `vite dev`.
+// Falls back to in-memory counts when Upstash credentials are absent.
+function heartsApiDev(): Plugin {
+  return {
+    name: 'hearts-api-dev',
+    configureServer(server: ViteDevServer) {
+      const handler = createHeartsHandler()
+      server.middlewares.use('/api/hearts', (request, response) => {
+        void handler(request, response)
+      })
+    }
+  }
+}
+
 // Vercel serves /api/analytics in production; this mirrors it for `vite dev`.
 // Falls back to in-memory aggregates when Upstash credentials are absent.
 function analyticsApiDev(): Plugin {
@@ -106,6 +121,7 @@ export default defineConfig({
     spotifyApiDev(),
     githubApiDev(),
     visitorsApiDev(),
+    heartsApiDev(),
     analyticsApiDev(),
     cursorWsDev()
   ]

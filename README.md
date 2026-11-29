@@ -120,6 +120,7 @@ endpoints must stay deployed on Vercel:
 | `/api/spotify` | `api/spotify.mjs` | Live "last played" track |
 | `/api/cursor` | `api/cursor.mjs` | WebSocket hub for live cursors, visitor count, and sent hearts |
 | `/api/visitors` | `api/visitors.mjs` | Unique visitor counter (total + today) |
+| `/api/hearts` | `api/hearts.mjs` | Unique heart counter (one per visitor), backed by Upstash Redis |
 | `/api/analytics` | `api/analytics.mjs` | Page-view/click events and aggregates for `/analytics` |
 
 The `/analytics` page shows total views, daily views, top pages, most-clicked

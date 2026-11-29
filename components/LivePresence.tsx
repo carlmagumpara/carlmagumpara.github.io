@@ -25,8 +25,12 @@ type PresenceContextValue = {
   hearts: ReceivedHeart[]
   /** All-time and daily unique counts, refreshed live as visits come in. */
   visitorStats: VisitorStats | null
+  /** Global unique-heart count from Upstash; null until the first response. */
+  heartCount: number | null
   /** Broadcast a heart to everyone else on the page. */
   sendHeart: () => void
+  /** Publish a fresh heart count locally and relay it to other visitors. */
+  reportHeartCount: (count: number) => void
 }
 
 const PresenceContext = createContext<PresenceContextValue | null>(null)
@@ -39,11 +43,28 @@ const VISITOR_STATS_REFRESH_MS = 60_000
 const MAX_VISITOR_COUNT = 1_000_000_000
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
-/** Shared initial request so React's double-invoked dev effects only POST once. */
+/** Shared initial requests so React's double-invoked dev effects only fire once. */
 let initialStatsFetch: Promise<VisitorStats | null> | null = null
+let initialHeartCountFetch: Promise<number | null> | null = null
 
 function isValidCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= MAX_VISITOR_COUNT
+}
+
+async function requestHeartCount(): Promise<number | null> {
+  try {
+    const response = await fetch(apiUrl('/api/hearts'), {
+      headers: { 'Content-Type': 'text/plain' }
+    })
+    if (!response.ok) return null
+    const data: unknown = await response.json()
+    if (!data || typeof data !== 'object') return null
+    const count = (data as Record<string, unknown>).count
+    return isValidCount(count) ? count : null
+  } catch {
+    // The badge stays hidden when the counter is unavailable.
+    return null
+  }
 }
 
 async function requestVisitorStats(): Promise<VisitorStats | null> {
@@ -117,9 +138,12 @@ export function LivePresenceProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<PresenceStatus>('connecting')
   const [hearts, setHearts] = useState<ReceivedHeart[]>([])
   const [visitorStats, setVisitorStats] = useState<VisitorStats | null>(null)
-  // The socket lives inside the effect below; this ref lets the button send a
-  // heart without opening a second connection.
+  const [heartCount, setHeartCount] = useState<number | null>(null)
+  // The socket lives inside the effect below; these refs let the button act
+  // without opening a second connection.
   const sendHeartRef = useRef<() => void>(() => {})
+  const reportHeartCountRef = useRef<(count: number) => void>(() => {})
+  const heartCountRef = useRef<number | null>(null)
 
   useEffect(() => {
     const me = identity()
@@ -173,6 +197,20 @@ export function LivePresenceProvider({ children }: { children: ReactNode }) {
       const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
       send({ type: 'heart', id })
     }
+
+    reportHeartCountRef.current = (count) => {
+      if (!isValidCount(count)) return
+      heartCountRef.current = count
+      setHeartCount(count)
+      send({ type: 'heart-count', count })
+    }
+
+    if (!initialHeartCountFetch) initialHeartCountFetch = requestHeartCount()
+    void initialHeartCountFetch.then((count) => {
+      if (cancelled || count === null || heartCountRef.current !== null) return
+      heartCountRef.current = count
+      setHeartCount(count)
+    })
 
     function scheduleReconnect() {
       if (cancelled || reconnectTimer) return
@@ -235,6 +273,12 @@ export function LivePresenceProvider({ children }: { children: ReactNode }) {
         if (message.type === 'visitor-stats' && isValidCount(message.total) && isValidCount(message.today)) {
           statsRef.current = { total: message.total, today: message.today }
           setVisitorStats(statsRef.current)
+          return
+        }
+
+        if (message.type === 'heart-count' && isValidCount(message.count)) {
+          heartCountRef.current = message.count
+          setHeartCount(message.count)
           return
         }
 
@@ -330,6 +374,7 @@ export function LivePresenceProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
       sendHeartRef.current = () => {}
+      reportHeartCountRef.current = () => {}
       if (reconnectTimer) clearTimeout(reconnectTimer)
       clearInterval(statsTimer)
       for (const timer of heartTimers) clearTimeout(timer)
@@ -349,6 +394,7 @@ export function LivePresenceProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const sendHeart = useCallback(() => sendHeartRef.current(), [])
+  const reportHeartCount = useCallback((count: number) => reportHeartCountRef.current(count), [])
 
   const value = useMemo<PresenceContextValue>(
     () => ({
@@ -357,9 +403,11 @@ export function LivePresenceProvider({ children }: { children: ReactNode }) {
       status,
       hearts,
       visitorStats,
-      sendHeart
+      heartCount,
+      sendHeart,
+      reportHeartCount
     }),
-    [users, status, hearts, visitorStats, sendHeart]
+    [users, status, hearts, visitorStats, heartCount, sendHeart, reportHeartCount]
   )
 
   return <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>

@@ -31,6 +31,7 @@ endpoints must stay deployed on Vercel:
 | `/api/spotify` | `api/spotify.mjs` | Live "last played" track |
 | `/api/cursor` | `api/cursor.mjs` | WebSocket hub for live cursors and visitor count |
 | `/api/visitors` | `api/visitors.mjs` | Persistent unique visitor counter (total + today) |
+| `/api/hearts` | `api/hearts.mjs` | Persistent unique heart counter (one per visitor) |
 | `/api/analytics` | `api/analytics.mjs` | View/click event ingestion and dashboard aggregates |
 
 The unique visitor counter and the `/analytics` dashboard are backed by the same
