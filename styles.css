@@ -788,6 +788,13 @@ html.neon-cursor-active [contenteditable='true'] {
   to { opacity: 0; scale: 1.4; }
 }
 
+/* The drag intro is a desktop, fine-pointer effect (see CardIntro.tsx). */
+@media (max-width: 1023px), (hover: none), (pointer: coarse) {
+  .card-intro-cursor {
+    display: none;
+  }
+}
+
 /* Only the intro's fake cursor should be visible during the sequence. */
 html.card-intro-active .neon-cursor,
 html.card-intro-active .cursor-overlay {

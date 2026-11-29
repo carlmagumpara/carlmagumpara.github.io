@@ -3,7 +3,7 @@ import { useLoaderDone } from './LoaderContext'
 
 /**
  * First-load effect: a single fake cursor visits every card in turn, picks it
- * up and drags it into its real layout position. Runs on every full page load
+ * up and drags it into its real layout position. Runs on desktop view only,
  * once the splash loader has fully exited.
  */
 const GRAB_INSET_X = 26
@@ -21,12 +21,12 @@ type InlineStyle = {
 
 type CardState = {
   el: HTMLElement
-  rect: DOMRect
   prev: InlineStyle
   dx: number
   dy: number
   rotate: number
   scale: number
+  rect: DOMRect
   start: Point
   end: Point
   travelMs: number
@@ -45,6 +45,27 @@ const lerpPoint = (a: Point, b: Point, t: number): Point => ({ x: lerp(a.x, b.x,
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
+/** The fake cursor is a mouse effect: desktop-sized view with a fine pointer. */
+function isDesktopPointer() {
+  return (
+    window.matchMedia('(min-width: 1024px)').matches &&
+    !window.matchMedia('(hover: none), (pointer: coarse)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+function restoreCard(card: CardState) {
+  card.el.style.position = card.prev.position
+  card.el.style.zIndex = card.prev.zIndex
+  card.el.style.transform = card.prev.transform
+  card.el.style.opacity = card.prev.opacity
+  card.el.style.willChange = card.prev.willChange
+}
+
+function displacedTransform(card: CardState) {
+  return `translate3d(${card.dx}px, ${card.dy}px, 0) rotate(${card.rotate}deg) scale(${card.scale})`
+}
+
 /** Screen position of the cursor tip on a card under a given transform. */
 function grabPoint(rect: DOMRect, dx: number, dy: number, rotate: number, scale: number): Point {
   const cx = rect.left + rect.width / 2
@@ -60,12 +81,26 @@ function grabPoint(rect: DOMRect, dx: number, dy: number, rotate: number, scale:
   }
 }
 
-function restoreCard(card: CardState) {
-  card.el.style.position = card.prev.position
-  card.el.style.zIndex = card.prev.zIndex
-  card.el.style.transform = card.prev.transform
-  card.el.style.opacity = card.prev.opacity
-  card.el.style.willChange = card.prev.willChange
+/**
+ * Measure the card's real (untransformed) layout box right before it is
+ * dragged. Lazy-loaded images can reflow cards after the intro is set up, so
+ * reusing the first measurement makes the cursor drift away from the card.
+ */
+function measureCard(card: CardState) {
+  const el = card.el
+  const displaced = el.style.transform
+  el.style.transform = card.prev.transform
+  const rect = el.getBoundingClientRect()
+  el.style.transform = displaced
+
+  card.rect = rect
+  const onScreen = rect.bottom > 0 && rect.top < window.innerHeight
+  card.start = grabPoint(rect, card.dx, card.dy, card.rotate, card.scale)
+  card.end = grabPoint(rect, 0, 0, 0, 1)
+  const dist = distance(card.start, card.end)
+  card.travelMs = onScreen ? clamp(dist * 0.6, 220, 420) : 150
+  card.dragMs = onScreen ? clamp(dist * 0.9, 430, 720) : 240
+  card.gapMs = onScreen ? 100 : 40
 }
 
 export function CardIntro() {
@@ -80,16 +115,14 @@ export function CardIntro() {
   // Phase 1 — displace every card while the splash still covers the page.
   useIsomorphicLayoutEffect(() => {
     if (!cursorRef.current) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!isDesktopPointer()) return
 
     const content = document.querySelector('[data-page-content]')
     if (!content) return
     const cards = Array.from(content.querySelectorAll<HTMLElement>('.card'))
     if (cards.length === 0) return
 
-    const compact = window.innerWidth < 640
     const states: CardState[] = cards.map((el, index) => {
-      const rect = el.getBoundingClientRect()
       const prev: InlineStyle = {
         position: el.style.position,
         zIndex: el.style.zIndex,
@@ -98,35 +131,33 @@ export function CardIntro() {
         willChange: el.style.willChange,
       }
 
-      const dx = (index % 2 === 0 ? 1 : -1) * (compact ? 45 : 80) * (1 + (index % 3) * 0.18)
-      const dy = (compact ? 36 : 55) * (1 + (index % 4) * 0.16)
+      const dx = (index % 2 === 0 ? 1 : -1) * 80 * (1 + (index % 3) * 0.18)
+      const dy = 55 * (1 + (index % 4) * 0.16)
       const rotate = (index % 2 === 0 ? -1 : 1) * (1.2 + (index % 3) * 0.45)
       const scale = 0.96
-      const start = grabPoint(rect, dx, dy, rotate, scale)
-      const end = grabPoint(rect, 0, 0, 0, 1)
-      const onScreen = rect.bottom > 0 && rect.top < window.innerHeight
-      const dist = distance(start, end)
 
-      el.style.position = 'relative'
-      el.style.zIndex = '2'
-      el.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${rotate}deg) scale(${scale})`
-      el.style.opacity = '0.55'
-      el.style.willChange = 'transform, opacity'
-
-      return {
+      const card: CardState = {
         el,
-        rect,
         prev,
         dx,
         dy,
         rotate,
         scale,
-        start,
-        end,
-        travelMs: onScreen ? clamp(dist * 0.6, 220, 420) : 150,
-        dragMs: onScreen ? clamp(dist * 0.9, 430, 720) : 240,
-        gapMs: onScreen ? 100 : 40,
+        rect: el.getBoundingClientRect(),
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 0 },
+        travelMs: 150,
+        dragMs: 240,
+        gapMs: 40,
       }
+
+      el.style.position = 'relative'
+      el.style.zIndex = '2'
+      el.style.transform = displacedTransform(card)
+      el.style.opacity = '0.55'
+      el.style.willChange = 'transform, opacity'
+
+      return card
     })
 
     statesRef.current = states
@@ -148,15 +179,12 @@ export function CardIntro() {
     const states = statesRef.current
     let pointer: Point = { x: window.innerWidth - 24, y: -40 }
     let dropTimer = 0
-    // Cards scroll with the document while the cursor is fixed; keep them in sync.
-    const startScrollY = window.scrollY
-    let scrollDelta = 0
-    const onScroll = () => {
-      scrollDelta = window.scrollY - startScrollY
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    // The cursor is fixed while cards scroll with the page. Re-baseline for
+    // every card so a measurement taken after a scroll stays accurate.
+    let scrollBaseline = window.scrollY
 
     const placeCursor = (p: Point) => {
+      const scrollDelta = window.scrollY - scrollBaseline
       cursorEl.style.transform = `translate3d(${p.x}px, ${p.y - scrollDelta}px, 0)`
     }
 
@@ -210,6 +238,11 @@ export function CardIntro() {
           continue
         }
 
+        // Take a fresh measurement now that images have settled and the card
+        // is about to move; the splash-era rect may be long out of date.
+        measureCard(card)
+        scrollBaseline = window.scrollY
+
         // Move to the card's displaced position.
         await animate(card.travelMs, easeInOut, (t) => {
           placeCursor(lerpPoint(pointer, card.start, t))
@@ -238,7 +271,6 @@ export function CardIntro() {
     }
 
     void run().then(() => {
-      window.removeEventListener('scroll', onScroll)
       if (cancelledRef.current) return
       cursorEl.dataset.visible = 'false'
       cursorEl.dataset.drop = 'false'
@@ -252,7 +284,6 @@ export function CardIntro() {
       frameResolveRef.current?.()
       frameResolveRef.current = null
       window.clearTimeout(dropTimer)
-      window.removeEventListener('scroll', onScroll)
       states.forEach(restoreCard)
       statesRef.current = []
       cursorEl.dataset.visible = 'false'
