@@ -38,6 +38,7 @@ export function ChatAdmin() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [deletingId, setDeletingId] = useState('')
+  const [deletingConversation, setDeletingConversation] = useState(false)
   const [typing, setTyping] = useState(false)
   const [status, setStatus] = useState('offline')
   const [error, setError] = useState('')
@@ -181,6 +182,19 @@ export function ChatAdmin() {
             : conversation
         )
       )
+    })
+
+    socket.on('conversation:deleted', (event) => {
+      const visitorId = event?.visitorId
+      if (!visitorId) return
+      setConversations((previous) => previous.filter((conversation) => conversation.visitorId !== visitorId))
+      if (selectedRef.current === visitorId) {
+        setSelectedId(null)
+        setMessages([])
+        setSelectedName('Visitor')
+        setSelectedOnline(false)
+        setTyping(false)
+      }
     })
 
     socket.on('typing:visitor', (event) => {
@@ -383,6 +397,31 @@ export function ChatAdmin() {
     [deletingId, messages, selectedId]
   )
 
+  const handleDeleteConversation = useCallback(async () => {
+    if (!selectedId || deletingConversation) return
+    const conversation = conversations.find((item) => item.visitorId === selectedId)
+    const name = conversation?.displayName || 'this visitor'
+    if (!window.confirm(`Delete the entire conversation with ${name}? This cannot be undone.`)) return
+
+    setDeletingConversation(true)
+    setError('')
+    setConversations((previous) => previous.filter((item) => item.visitorId !== selectedId))
+    setSelectedId(null)
+    setMessages([])
+    try {
+      await apiRequest(`/conversations/${encodeURIComponent(selectedId)}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': sessionRef.current?.csrf || '' }
+      })
+      messages.forEach((item) => seenRef.current.delete(item.id))
+    } catch (deleteError) {
+      if (conversation) setConversations((previous) => [conversation, ...previous])
+      setError(deleteError.message || 'Conversation could not be deleted.')
+    } finally {
+      setDeletingConversation(false)
+    }
+  }, [conversations, deletingConversation, messages, selectedId])
+
   const filteredConversations = conversations.filter((conversation) => {
     const query = search.trim().toLowerCase()
     if (!query) return true
@@ -574,6 +613,16 @@ export function ChatAdmin() {
                   <h2 className="text-sm font-semibold">{selectedName}</h2>
                   <p className="text-muted text-[0.7rem]">{selectedOnline ? 'Online now' : 'Offline'}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteConversation()}
+                  disabled={deletingConversation}
+                  className="text-muted ml-auto rounded p-1.5 transition-colors hover:text-red-500 focus-visible:outline-2 focus-visible:outline-brand-start disabled:cursor-not-allowed disabled:opacity-60"
+                  title="Delete conversation"
+                  aria-label="Delete conversation"
+                >
+                  <FaTrash size={15} />
+                </button>
               </header>
               <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 py-4" aria-live="polite">
                 {messages.map((message) => (

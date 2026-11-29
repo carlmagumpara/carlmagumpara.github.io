@@ -228,6 +228,33 @@ test('visitor messaging, admin replies, CSRF, authorization and presence', async
   assert.equal(afterDelete.data.messages.length, 1)
   assert.equal(afterDelete.data.messages[0].sender, 'admin')
 
+  // The owner can also delete the entire thread in one call.
+  const conversationPath = `/conversations/${VISITOR_ID}`
+  const conversationNoCsrf = await request(conversationPath, { method: 'DELETE', cookie })
+  assert.equal(conversationNoCsrf.status, 403)
+
+  const visitorThreadDeleted = waitForEvent(visitorSocket, 'conversation:deleted')
+  const adminThreadDeleted = waitForEvent(adminSocket, 'conversation:deleted')
+  const conversationDeleted = await request(conversationPath, { method: 'DELETE', cookie, csrf })
+  assert.equal(conversationDeleted.status, 200)
+  assert.equal((await visitorThreadDeleted).visitorId, VISITOR_ID)
+  assert.equal((await adminThreadDeleted).visitorId, VISITOR_ID)
+
+  const emptyList = await request('/conversations', { cookie })
+  assert.equal(emptyList.data.conversations.length, 0)
+  const emptyHistory = await request('/history', {
+    method: 'POST',
+    body: { visitorId: VISITOR_ID, token: VISITOR_TOKEN }
+  })
+  assert.equal(emptyHistory.data.messages.length, 0)
+
+  // The visitor's identity survives, so a fresh message starts a new thread.
+  const restarted = await emitWithAck(visitorSocket, 'message:send', {
+    text: 'A fresh start',
+    clientId: 'client-restart-1'
+  })
+  assert.equal(restarted.ok, true)
+
   // A visitor cannot send admin events.
   const unauthorizedReply = await emitWithAck(visitorSocket, 'message:reply', {
     visitorId: VISITOR_ID,

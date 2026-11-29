@@ -155,6 +155,35 @@ test('store deletes messages by id and keeps conversation summaries in sync', as
   assert.equal(visitor.messageCount, 1)
 })
 
+test('store deletes a whole conversation but preserves the visitor identity', async () => {
+  const store = createChatStore()
+  const visitorId = 'visitor-0003'
+  const tokenHash = hashVisitorToken('d'.repeat(64))
+  await store.upsertVisitor({ id: visitorId, tokenHash, displayName: 'Linus' })
+
+  await store.appendMessage({
+    visitorId,
+    message: { id: 'msg-x', clientId: 'client-x', visitorId, sender: 'visitor', text: 'Hello', createdAt: 1_000 },
+    incrementUnread: true
+  })
+  await store.appendMessage({
+    visitorId,
+    message: { id: 'msg-y', clientId: 'client-y', visitorId, sender: 'admin', text: 'Hi', createdAt: 2_000 }
+  })
+  assert.equal((await store.getMessages(visitorId)).length, 2)
+
+  assert.equal(await store.deleteConversation(visitorId), true)
+  assert.deepEqual(await store.getMessages(visitorId), [])
+  assert.equal(await store.getUnread(visitorId), 0)
+  assert.deepEqual(await store.getConversationSummaries(), [])
+
+  const visitor = await store.getVisitor(visitorId)
+  assert.equal(visitor.tokenHash, tokenHash)
+  assert.equal(visitor.messageCount, 0)
+  // A second delete has nothing left to remove.
+  assert.equal(await store.deleteConversation(visitorId), false)
+})
+
 test('store enforces rate limits and tracks admin presence', async () => {
   const store = createChatStore()
   const key = `test-${Date.now()}`
