@@ -147,6 +147,12 @@ export function ChatWidget() {
       upsertMessage(event.message)
     })
 
+    socket.on('message:deleted', (event) => {
+      if (event?.visitorId !== identity.visitorId || !event?.messageId) return
+      seenRef.current.delete(event.messageId)
+      setMessages((previous) => previous.filter((item) => item.id !== event.messageId))
+    })
+
     socket.on('typing:admin', (event) => {
       if (!event?.isTyping) {
         setTyping(false)

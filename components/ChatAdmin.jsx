@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FaArrowLeft, FaPaperPlane, FaSearch, FaSignOutAlt } from 'react-icons/fa'
+import { FaArrowLeft, FaPaperPlane, FaSearch, FaSignOutAlt, FaTrash } from 'react-icons/fa'
 import { cn } from '../lib/cn'
 import { adminChatUrl } from '../lib/chat-config'
 import { apiRequest, createChatSocket, socketStatus, uniqueId } from '../lib/chat-client'
@@ -37,6 +37,7 @@ export function ChatAdmin() {
   const [selectedOnline, setSelectedOnline] = useState(false)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [deletingId, setDeletingId] = useState('')
   const [typing, setTyping] = useState(false)
   const [status, setStatus] = useState('offline')
   const [error, setError] = useState('')
@@ -158,6 +159,28 @@ export function ChatAdmin() {
           ...previous
         ]
       })
+    })
+
+    socket.on('message:deleted', (event) => {
+      const visitorId = event?.visitorId
+      const messageId = event?.messageId
+      if (!visitorId || !messageId) return
+      seenRef.current.delete(messageId)
+      if (selectedRef.current === visitorId) {
+        setMessages((previous) => previous.filter((item) => item.id !== messageId))
+      }
+      setConversations((previous) =>
+        previous.map((conversation) =>
+          conversation.visitorId === visitorId
+            ? {
+                ...conversation,
+                preview: event.preview || '',
+                lastMessageAt: event.lastMessageAt || conversation.lastMessageAt,
+                unread: Number(event.unread) || 0
+              }
+            : conversation
+        )
+      )
     })
 
     socket.on('typing:visitor', (event) => {
@@ -317,6 +340,47 @@ export function ChatAdmin() {
       }
     },
     [draft, selectedId, sending]
+  )
+
+  const deleteMessage = useCallback(
+    async (message) => {
+      if (!message?.id || !selectedId || deletingId) return
+      const index = messages.findIndex((item) => item.id === message.id)
+      setDeletingId(message.id)
+      setError('')
+      setMessages((previous) => previous.filter((item) => item.id !== message.id))
+
+      try {
+        await apiRequest(`/conversations/${encodeURIComponent(selectedId)}/messages/${encodeURIComponent(message.id)}`, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': sessionRef.current?.csrf || '' }
+        })
+        seenRef.current.delete(message.id)
+        const remaining = messages.filter((item) => item.id !== message.id)
+        const last = remaining[remaining.length - 1]
+        setConversations((previous) =>
+          previous.map((conversation) =>
+            conversation.visitorId === selectedId
+              ? {
+                  ...conversation,
+                  preview: last?.text || '',
+                  lastMessageAt: last?.createdAt || conversation.lastMessageAt
+                }
+              : conversation
+          )
+        )
+      } catch (deleteError) {
+        setMessages((previous) => {
+          const next = previous.slice()
+          next.splice(Math.max(0, index), 0, message)
+          return next
+        })
+        setError(deleteError.message || 'Message could not be deleted.')
+      } finally {
+        setDeletingId('')
+      }
+    },
+    [deletingId, messages, selectedId]
   )
 
   const filteredConversations = conversations.filter((conversation) => {
@@ -516,7 +580,7 @@ export function ChatAdmin() {
                   <div
                     key={message.clientId || message.id}
                     className={cn(
-                      'flex max-w-[85%] flex-col gap-1 text-sm',
+                      'group flex max-w-[85%] flex-col gap-1 text-sm',
                       message.sender === 'admin' ? 'self-end items-end' : 'self-start'
                     )}
                   >
@@ -531,10 +595,24 @@ export function ChatAdmin() {
                     >
                       {message.text}
                     </div>
-                    <time className="text-faint text-[0.65rem]" dateTime={new Date(message.createdAt).toISOString()}>
-                      {formatTime(message.createdAt)}
-                      {message.pending ? ' · sending…' : ''}
-                    </time>
+                    <div className="flex items-center gap-2">
+                      <time className="text-faint text-[0.65rem]" dateTime={new Date(message.createdAt).toISOString()}>
+                        {formatTime(message.createdAt)}
+                        {message.pending ? ' · sending…' : ''}
+                      </time>
+                      {message.id && !message.pending && (
+                        <button
+                          type="button"
+                          onClick={() => void deleteMessage(message)}
+                          disabled={deletingId === message.id}
+                          className="text-faint rounded p-1 opacity-0 transition-opacity hover:text-red-500 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand-start group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-60"
+                          title="Delete message"
+                          aria-label="Delete message"
+                        >
+                          <FaTrash size={11} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
                 {typing && (

@@ -9,6 +9,7 @@ import {
   getAdminCredentials,
   hashVisitorToken,
   isValidClientId,
+  isValidMessageId,
   isValidVisitorId,
   isValidVisitorToken,
   parseCookies,
@@ -46,6 +47,8 @@ test('input validation and sanitisation', () => {
   assert.equal(isValidVisitorToken('a'.repeat(64)), true)
   assert.equal(isValidVisitorToken('nope'), false)
   assert.equal(isValidClientId('abc-12345'), true)
+  assert.equal(isValidMessageId('a'.repeat(32)), true)
+  assert.equal(isValidMessageId('short'), false)
   assert.equal(cleanDisplayName('  Carl\u0007  '), 'Carl')
   assert.equal(cleanMessageText('hello\nworld\u0000'), 'hello\nworld')
   assert.equal(cleanMessageText('x'.repeat(3000)).length, 2000)
@@ -120,6 +123,36 @@ test('store persists messages, unread counts and conversation summaries', async 
 
   await store.markRead(visitorId)
   assert.equal(await store.getUnread(visitorId), 0)
+})
+
+test('store deletes messages by id and keeps conversation summaries in sync', async () => {
+  const store = createChatStore()
+  const visitorId = 'visitor-0002'
+  await store.upsertVisitor({
+    id: visitorId,
+    tokenHash: hashVisitorToken('c'.repeat(64)),
+    displayName: 'Grace'
+  })
+
+  const messages = [
+    { id: 'msg-a', clientId: 'client-a', visitorId, sender: 'visitor', text: 'First', createdAt: 1_000 },
+    { id: 'msg-b', clientId: 'client-b', visitorId, sender: 'admin', text: 'Second', createdAt: 2_000 },
+    { id: 'msg-c', clientId: 'client-c', visitorId, sender: 'visitor', text: 'Third', createdAt: 3_000 }
+  ]
+  for (const message of messages) await store.appendMessage({ visitorId, message })
+
+  assert.equal((await store.deleteMessage(visitorId, 'missing')), null)
+  assert.equal((await store.deleteMessage(visitorId, 'msg-b')).id, 'msg-b')
+  assert.deepEqual(await store.getMessages(visitorId), [messages[0], messages[2]])
+
+  // The newest message was the head of the list; the preview must fall back.
+  assert.equal((await store.deleteMessage(visitorId, 'msg-c')).id, 'msg-c')
+  const summaries = await store.getConversationSummaries()
+  assert.equal(summaries[0].preview, 'First')
+  assert.equal(summaries[0].lastMessageAt, 1_000)
+
+  const visitor = await store.getVisitor(visitorId)
+  assert.equal(visitor.messageCount, 1)
 })
 
 test('store enforces rate limits and tracks admin presence', async () => {

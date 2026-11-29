@@ -203,6 +203,31 @@ test('visitor messaging, admin replies, CSRF, authorization and presence', async
   const afterRead = await request('/conversations', { cookie })
   assert.equal(afterRead.data.conversations[0].unread, 0)
 
+  // The owner can delete a message; CSRF is still required.
+  const deleteTarget = `/conversations/${VISITOR_ID}/messages/${incoming.message.id}`
+  const deleteNoCsrf = await request(deleteTarget, { method: 'DELETE', cookie })
+  assert.equal(deleteNoCsrf.status, 403)
+  const notFound = await request(`/conversations/${VISITOR_ID}/messages/${'f'.repeat(32)}`, {
+    method: 'DELETE',
+    cookie,
+    csrf
+  })
+  assert.equal(notFound.status, 404)
+
+  const visitorDeleted = waitForEvent(visitorSocket, 'message:deleted')
+  const adminDeleted = waitForEvent(adminSocket, 'message:deleted')
+  const deleted = await request(deleteTarget, { method: 'DELETE', cookie, csrf })
+  assert.equal(deleted.status, 200)
+  assert.equal(deleted.data.message.id, incoming.message.id)
+  assert.equal((await visitorDeleted).messageId, incoming.message.id)
+  const adminRemoval = await adminDeleted
+  assert.equal(adminRemoval.messageId, incoming.message.id)
+  assert.equal(adminRemoval.preview, 'Hi Ada, thanks for reaching out')
+
+  const afterDelete = await request(`/conversations/${VISITOR_ID}/messages`, { cookie })
+  assert.equal(afterDelete.data.messages.length, 1)
+  assert.equal(afterDelete.data.messages[0].sender, 'admin')
+
   // A visitor cannot send admin events.
   const unauthorizedReply = await emitWithAck(visitorSocket, 'message:reply', {
     visitorId: VISITOR_ID,
