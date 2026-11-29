@@ -8,6 +8,7 @@ import { createCursorHub } from './lib/cursor-hub.mjs'
 import { createVisitorsHandler } from './lib/visitors.mjs'
 import { createHeartsHandler } from './lib/hearts.mjs'
 import { createAnalyticsHandler } from './lib/analytics.mjs'
+import { createChatServer } from './lib/chat-server.mjs'
 
 // Vercel serves /api/spotify in production; this mirrors it for `vite dev`.
 function spotifyApiDev() {
@@ -110,6 +111,23 @@ function cursorWsDev(): Plugin {
   }
 }
 
+// The chat REST API and Socket.IO server are shared with api/chat.mjs. Attaching
+// Socket.IO to Vite's HTTP server only claims upgrades on /api/chat/socket, so
+// Vite HMR and the cursor hub keep working.
+function chatApiDev(): Plugin {
+  return {
+    name: 'chat-api-dev',
+    configureServer(server: ViteDevServer) {
+      const httpServer = server.httpServer
+      const chat = createChatServer(httpServer ? { server: httpServer } : {})
+      server.middlewares.use('/api/chat', (request, response) => {
+        void chat.handler(request, response)
+      })
+      httpServer?.on('close', () => chat.close())
+    }
+  }
+}
+
 export default defineConfig({
   // This repo is the user site (carlmagumpara.github.io), so Pages serves it at
   // the domain root. Keep absolute asset URLs pointing at "/" in production.
@@ -123,6 +141,7 @@ export default defineConfig({
     visitorsApiDev(),
     heartsApiDev(),
     analyticsApiDev(),
-    cursorWsDev()
+    cursorWsDev(),
+    chatApiDev()
   ]
 })

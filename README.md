@@ -20,6 +20,10 @@ Visitor on carlmagumpara.github.io
         └─ WebSocket /api/cursor ─────► Vercel function (cursors / presence / hearts)
 ```
 
+The floating visitor widget lives on every public page; `/chat` is the owner-only
+login and inbox. Both use the `/api/chat` Vercel function. See
+`_docs/chat-system.md` for the full setup, API and security model.
+
 - GitHub Pages: <https://carlmagumpara.github.io/>
 - Vercel (API + WebSocket origin): `https://portfolio-v2-iota-jade.vercel.app` — configured through `VITE_VERCEL_API_ORIGIN` and `VITE_CURSOR_WS_URL` (see below)
 
@@ -122,6 +126,7 @@ endpoints must stay deployed on Vercel:
 | `/api/visitors` | `api/visitors.mjs` | Unique visitor counter (total + today) |
 | `/api/hearts` | `api/hearts.mjs` | Unique heart counter (one per visitor), backed by Upstash Redis |
 | `/api/analytics` | `api/analytics.mjs` | Page-view/click events and aggregates for `/analytics` |
+| `/api/chat` | `api/chat.mjs` | Chat REST API + Socket.IO (messages, sessions, presence) |
 
 The `/analytics` page shows total views, daily views, top pages, most-clicked
 elements, and a viewport heat map. It uses the same Upstash Redis credentials as
@@ -251,6 +256,12 @@ The Vercel URLs are public, so store them as **variables**, not secrets
 | --- | --- | --- |
 | `VITE_VERCEL_API_ORIGIN` | `https://example.vercel.app` | Origin for `/api/github` and `/api/spotify` |
 | `VITE_CURSOR_WS_URL` | `wss://example.vercel.app/api/cursor` | WebSocket endpoint for live cursors |
+| `VITE_CHAT_API_ORIGIN` | `https://example.vercel.app` | Chat backend origin (unset = same-origin in `vite dev`) |
+| `VITE_CHAT_WS_URL` | `wss://example.vercel.app/api/chat/socket` | Chat Socket.IO origin |
+
+Chat server secrets (`CHAT_ADMIN_USERNAME`, `CHAT_ADMIN_PASSWORD`, `SESSION_SECRET`,
+`CHAT_ALLOWED_ORIGINS`, `UPSTASH_REDIS_URL`) belong in **Vercel → Environment
+Variables**, never in GitHub Actions or `VITE_*` values. See `_docs/chat-system.md`.
 
 The workflow falls back to the current Vercel URLs when these variables are
 unset. For local overrides, copy the entries from `.env.example` into `.env.local`
@@ -357,8 +368,14 @@ runtime routing is working as intended.
 | `lib/analytics.mjs`, `lib/analytics-client.ts` | Analytics storage/aggregation and shared client types |
 | `components/AnalyticsTracker.tsx` | Records page views and batched clicks |
 | `data/github.json`, `data/last-played.json` | Build-time data and fallback |
+| `api/chat.mjs`, `lib/chat-server.mjs` | Chat HTTP API + Socket.IO function (shared with `vite dev`) |
+| `lib/chat-auth.mjs`, `lib/chat-store.mjs` | Sessions, CSRF, rate limits, Upstash persistence |
+| `lib/chat-config.js`, `lib/chat-client.js`, `lib/cn.js` | Browser chat config, API/socket client, `twMerge` helper |
+| `components/ChatWidget.jsx`, `components/ChatAdmin.jsx` | Visitor widget and private inbox/login |
+| `pages/chat/+Page.jsx` | Prerendered `/chat` route |
+| `tests/chat*.test.mjs` | Auth/store unit tests and HTTP + Socket.IO integration test |
 
 Related notes: `_docs/GITHUB_PAGES_SETUP.md` (implementation notes),
 `_docs/GITHUB_SETUP.md`, `_docs/SPOTIFY_SETUP.md`, `_docs/cursor-tracking.md`,
-`_docs/visitor-counter.md`, `_docs/analytics.md`.
+`_docs/visitor-counter.md`, `_docs/analytics.md`, `_docs/chat-system.md`.
 

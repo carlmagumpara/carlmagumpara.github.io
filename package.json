@@ -12,12 +12,19 @@
     "build": "vike build",
     "postbuild": "node scripts/emit-static-api.mjs",
     "preview": "vike preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@socket.io/redis-adapter": "^8.3.0",
+    "express": "^5.3.0",
+    "ioredis": "^6.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "tailwind-merge": "^3.7.1",
     "vike": "^0.4.270",
     "vike-react": "^0.6.32",
     "ws": "^8.23.0"

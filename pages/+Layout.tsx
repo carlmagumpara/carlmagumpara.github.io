@@ -13,6 +13,7 @@ import { AnalyticsTracker } from '../components/AnalyticsTracker'
 import { LiveVisitors } from '../components/LiveVisitors'
 import { UniqueVisitors } from '../components/UniqueVisitors'
 import PhysicsPlayground from '../components/PhysicsPlayground'
+import { ChatWidget } from '../components/ChatWidget'
 import '../styles.css'
 
 export { Layout }
@@ -40,6 +41,7 @@ function Layout({ children }: { children: React.ReactNode }) {
           <LiveVisitors />
           <HeartButton />
         </div>
+        <ChatWidget />
         {/*<PhysicsPlayground />*/}
         {/* Routed content fades on navigation; the fixed controls above stay put. */}
         <div className="page-content" data-page-content>

@@ -12,6 +12,10 @@ export function apiUrl(path: '/api/github' | '/api/spotify' | '/api/visitors' | 
   return path
 }
 
+// Chat URLs live in a small JS helper so the same values are shared by the
+// visitor widget and the admin inbox. See lib/chat-config.js and .env.example.
+export { chatApiUrl, chatSocketOrigin, adminChatUrl } from './chat-config'
+
 /**
  * WebSocket endpoint for live cursors. Set VITE_CURSOR_WS_URL at build time to
  * the socket host (e.g. wss://example.com/api/cursor); the deploy workflow does

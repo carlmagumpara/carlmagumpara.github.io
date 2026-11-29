@@ -5,7 +5,7 @@
   "outputDirectory": "dist/client",
   "redirects": [
     {
-      "source": "/:path((?!api/).*)",
+      "source": "/:path((?!api/|chat|assets/).*)",
       "has": [
         { "type": "host", "value": ".*\\.vercel\\.app$" }
       ],
