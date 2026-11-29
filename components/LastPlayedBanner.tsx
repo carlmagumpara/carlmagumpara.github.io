@@ -146,19 +146,19 @@ export function LastPlayedBanner() {
           <p className="truncate text-xs text-white/75 sm:text-sm">{status.artist}</p>
 
           {upNext?.track && (
-            <div className="mt-2 flex min-w-0 items-center gap-2 border-t border-white/15 pt-2">
+            <div className="mt-1 flex min-w-0 items-center gap-1.5 border-t border-white/10 pt-1">
               {upNext.image && (
                 <img
                   src={upNext.image}
                   alt=""
                   aria-hidden="true"
-                  className="h-6 w-6 shrink-0 rounded object-cover"
+                  className="h-4 w-4 shrink-0 rounded-sm object-cover"
                 />
               )}
-              <span className="label-eyebrow shrink-0 text-[10px] text-white/60">Up next</span>
-              <span className="min-w-0 truncate text-xs text-white/85">
+              <span className="shrink-0 text-[9px] uppercase tracking-wide text-white/50">Up next</span>
+              <span className="min-w-0 truncate text-[10px] leading-tight text-white/75">
                 {upNext.track}
-                {upNext.artist && <span className="text-white/60"> — {upNext.artist}</span>}
+                {upNext.artist && <span className="text-white/50"> — {upNext.artist}</span>}
               </span>
             </div>
           )}
