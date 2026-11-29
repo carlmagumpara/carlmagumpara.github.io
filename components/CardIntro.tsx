@@ -4,10 +4,12 @@ import { useLoaderDone } from './LoaderContext'
 /**
  * First-load effect: a single fake cursor visits every card in turn, picks it
  * up and drags it into its real layout position. Runs on desktop view only,
- * once the splash loader has fully exited.
+ * once the splash loader has fully exited, and at most once per repeat window.
  */
 const GRAB_INSET_X = 26
 const GRAB_INSET_Y = 22
+const STORAGE_KEY = 'card-intro-last-played'
+const REPLAY_AFTER_MS = 10 * 60 * 1000
 
 type Point = { x: number; y: number }
 
@@ -52,6 +54,25 @@ function isDesktopPointer() {
     !window.matchMedia('(hover: none), (pointer: coarse)').matches &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
+}
+
+/** Play only when there is no recent run recorded (or storage is unavailable). */
+function shouldPlayIntro() {
+  try {
+    const last = Number(window.localStorage.getItem(STORAGE_KEY))
+    if (!Number.isFinite(last) || last <= 0) return true
+    return Date.now() - last >= REPLAY_AFTER_MS
+  } catch {
+    return true
+  }
+}
+
+function markIntroPlayed() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, String(Date.now()))
+  } catch {
+    // Storage can be blocked; the effect simply won't be remembered.
+  }
 }
 
 function restoreCard(card: CardState) {
@@ -116,6 +137,7 @@ export function CardIntro() {
   useIsomorphicLayoutEffect(() => {
     if (!cursorRef.current) return
     if (!isDesktopPointer()) return
+    if (!shouldPlayIntro()) return
 
     const content = document.querySelector('[data-page-content]')
     if (!content) return
@@ -175,6 +197,8 @@ export function CardIntro() {
     const cursorEl: HTMLDivElement = currentCursor
     startedRef.current = true
     cancelledRef.current = false
+    // Record the run now so a reload (or a second tab) can't replay it right away.
+    markIntroPlayed()
 
     const states = statesRef.current
     let pointer: Point = { x: window.innerWidth - 24, y: -40 }
