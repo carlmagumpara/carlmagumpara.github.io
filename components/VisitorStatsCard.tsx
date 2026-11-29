@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { FiCalendar, FiEye, FiHeart, FiUsers } from 'react-icons/fi'
 import { apiUrl } from '../lib/api'
 import { getVisitorId } from '../lib/visitor'
-import { Card, Eyebrow } from './Card'
+import { Card } from './Card'
 import { CountUp } from './CountUp'
 import { usePresence } from './LivePresence'
 import { HEART_BURST_EVENT } from './ZoomEffects'
@@ -77,9 +77,8 @@ export function VisitorStatsCard() {
   const heartLabel = disabled ? 'Connecting to visitors…' : 'Send a heart to everyone here'
 
   return (
-    <Card className="order-4" id="visitor-analytics">
-      <Eyebrow>Live analytics</Eyebrow>
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+    <Card className="sm:col-span-2" id="visitor-analytics">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <StatTile
           icon={<FiUsers />}
           label="Unique visitors"
