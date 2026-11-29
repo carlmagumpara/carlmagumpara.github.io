@@ -5,6 +5,7 @@ import { LastPlayedBanner } from '../../components/LastPlayedBanner'
 import { GitHubFollowers } from '../../components/GitHubFollowers'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
+import { VisitorStatsCard } from '../../components/VisitorStatsCard'
 import config from '../../config.json'
 
 export { Page }
@@ -157,6 +158,8 @@ function Page() {
                 ))}
               </div>
             </Card>
+
+            <VisitorStatsCard />
           </div>
         </div>
 

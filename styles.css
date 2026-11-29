@@ -231,24 +231,23 @@ h1, h2, h3, h4, h5, h6 {
   100% { opacity: 0; transform: scale(3.2); }
 }
 
-/* Heart badge: the send-heart action lives with the other stat icons at the
-   bottom right. A quick icon pulse acknowledges each click. */
-.heart-badge {
+/* Heart tile: the send-heart action is one of the live analytics stats.
+   A quick icon pulse acknowledges each click. */
+.heart-stat-tile {
   cursor: pointer;
-  transition: opacity 0.2s ease, background-color 0.2s ease;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 }
-.heart-badge:hover:not(:disabled) {
-  opacity: 1;
-  background-color: var(--base-100);
+.heart-stat-tile:hover:not(:disabled) {
+  background-color: var(--base-200);
 }
-.heart-badge:disabled {
+.heart-stat-tile:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.heart-badge-pulse {
-  animation: heart-badge-pulse 0.4s ease-out;
+.heart-stat-pulse {
+  animation: heart-stat-pulse 0.4s ease-out;
 }
-@keyframes heart-badge-pulse {
+@keyframes heart-stat-pulse {
   0% { transform: scale(1); }
   40% { transform: scale(1.4); }
   100% { transform: scale(1); }
@@ -838,48 +837,6 @@ html.card-intro-active .cursor-overlay {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
 }
 
-/* Visitor stats: compact icon + number pills, bottom right. */
-.visitor-stats {
-  position: fixed;
-  bottom: 12px;
-  right: 12px;
-  z-index: 90;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.visitor-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid color-mix(in oklab, var(--base-content) 15%, transparent);
-  border-radius: 9999px;
-  padding: 4px 9px;
-  background-color: color-mix(in oklab, var(--base-100) 85%, transparent);
-  color: var(--base-content);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 16px;
-  backdrop-filter: blur(6px);
-  opacity: 0.85;
-  cursor: default;
-  transition: opacity 0.2s ease;
-}
-.visitor-stat-icon {
-  width: 13px;
-  height: 13px;
-  flex: none;
-  color: var(--brand-start);
-}
-.visitor-badge[data-status='offline'],
-.visitor-badge[data-status='connecting'] {
-  opacity: 0.55;
-}
-
 /* Floating hearts ------------------------------------------------------- */
 .heart-overlay {
   position: fixed;
@@ -948,7 +905,7 @@ html.card-intro-active .cursor-overlay {
   .loader-ring-inner,
   .loader-fill::after,
   .floating-heart,
-  .heart-badge-pulse,
+  .heart-stat-pulse,
   .toast {
     animation: none;
   }

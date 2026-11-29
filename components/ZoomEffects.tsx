@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 /** Emitted by ThemeToggle whenever the theme changes; detail is the new theme. */
 export const THEME_CHANGE_EVENT = 'theme-change'
-/** Emitted by HeartButton whenever a heart is sent. */
+/** Emitted by the heart tile in VisitorStatsCard whenever a heart is sent. */
 export const HEART_BURST_EVENT = 'heart-burst'
 
 type Theme = 'light' | 'dark'
