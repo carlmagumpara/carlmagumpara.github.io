@@ -38,7 +38,8 @@ try {
     process.exit(0)
   }
 
-  const { playing, ...lastPlayed } = status
+  // Progress is a live snapshot; leave it out of the build-time fallback.
+  const { playing, progressMs, durationMs, ...lastPlayed } = status
   await writeFile(outputFile, `${JSON.stringify(lastPlayed, null, 2)}\n`)
   console.log(`[spotify] ${playing ? 'Now playing' : 'Last played'}: ${lastPlayed.track} - ${lastPlayed.artist}`)
 } catch (error) {

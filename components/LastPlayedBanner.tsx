@@ -11,23 +11,57 @@ type LastPlayed = {
   playedAt: string | null
 }
 
-type SpotifyStatus = LastPlayed & { playing: boolean }
+type SpotifyStatus = LastPlayed & {
+  playing: boolean
+  progressMs?: number | null
+  durationMs?: number | null
+}
+
+type ProgressAnchor = {
+  progressMs: number
+  at: number
+  key: string
+}
 
 const lastPlayed = lastPlayedData as LastPlayed
 
+function trackKey(status: SpotifyStatus) {
+  return `${status.track}|${status.playedAt ?? ''}`
+}
+
+function formatTime(ms: number) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
 export function LastPlayedBanner() {
   const [status, setStatus] = useState<SpotifyStatus>({ ...lastPlayed, playing: false })
+  const [anchor, setAnchor] = useState<ProgressAnchor | null>(null)
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     let mounted = true
+    let latestRequest = 0
 
     const refresh = async () => {
+      const requestId = ++latestRequest
       try {
         const response = await fetch(apiUrl('/api/spotify'), { cache: 'no-store' })
         if (!response.ok) return
 
         const live = (await response.json()) as SpotifyStatus | null
-        if (mounted && live?.track) setStatus(live)
+        if (!mounted || requestId !== latestRequest || !live?.track) return
+
+        const at = Date.now()
+        setStatus(live)
+        setNow(at)
+        setAnchor(
+          typeof live.progressMs === 'number'
+            ? { progressMs: live.progressMs, at, key: trackKey(live) }
+            : null
+        )
       } catch {
         // Keep the build-time fallback if the API isn't available.
       }
@@ -51,6 +85,23 @@ export function LastPlayedBanner() {
     }
   }, [])
 
+  // Advance the progress locally between API polls instead of waiting for the
+  // next snapshot. Only needed while playing; a paused track stays put.
+  useEffect(() => {
+    if (!status.playing || !anchor) return
+    const interval = window.setInterval(() => setNow(Date.now()), 500)
+    return () => window.clearInterval(interval)
+  }, [status.playing, anchor])
+
+  const progress = (() => {
+    if (!anchor || anchor.key !== trackKey(status)) return null
+    const duration = status.durationMs
+    if (!duration || duration <= 0) return null
+
+    const current = Math.min(duration, anchor.progressMs + (status.playing ? Math.max(0, now - anchor.at) : 0))
+    return { current, duration, percent: Math.min(100, (current / duration) * 100) }
+  })()
+
   return (
     <section className="card overflow-hidden sm:col-span-2">
       <a
@@ -58,7 +109,9 @@ export function LastPlayedBanner() {
         target="_blank"
         rel="noreferrer"
         className="group relative flex items-center gap-4 overflow-hidden p-4 sm:p-5"
-        aria-label={`${status.playing ? 'Now playing' : 'Last played'} on Spotify: ${status.track} by ${status.artist}`}
+        aria-label={`${status.playing ? 'Now playing' : 'Last played'} on Spotify: ${status.track} by ${status.artist}${
+          progress ? `, ${formatTime(progress.current)} of ${formatTime(progress.duration)}` : ''
+        }`}
       >
         <img
           src={status.image}
@@ -79,6 +132,11 @@ export function LastPlayedBanner() {
           </div>
           <p className="truncate text-base font-semibold sm:text-lg">{status.track}</p>
           <p className="truncate text-xs text-white/75 sm:text-sm">{status.artist}</p>
+          {progress && (
+            <p className="mt-1 text-[10px] tabular-nums text-white/60">
+              {formatTime(progress.current)} / {formatTime(progress.duration)}
+            </p>
+          )}
         </div>
 
         <img
@@ -86,6 +144,22 @@ export function LastPlayedBanner() {
           alt={status.album ? `${status.album} album art` : 'Album art'}
           className="relative h-14 w-14 shrink-0 rounded-xl object-cover transition-transform duration-300 group-hover:scale-105 sm:h-16 sm:w-16"
         />
+
+        {progress && (
+          <div
+            className="absolute inset-x-0 bottom-0 h-1 bg-white/20"
+            role="progressbar"
+            aria-label="Track progress"
+            aria-valuemin={0}
+            aria-valuemax={progress.duration}
+            aria-valuenow={Math.round(progress.current)}
+          >
+            <div
+              className="h-full bg-white/80 transition-[width] duration-500 ease-linear"
+              style={{ width: `${progress.percent}%` }}
+            />
+          </div>
+        )}
       </a>
     </section>
   )
