@@ -129,14 +129,14 @@ export function LastPlayedBanner() {
             <span className="label-eyebrow text-[10px] text-white/70">
               {status.playing ? 'Now playing' : 'Last played'}
             </span>
+            {progress && (
+              <span className="text-[10px] tabular-nums text-white/60">
+                {formatTime(progress.current)} / {formatTime(progress.duration)}
+              </span>
+            )}
           </div>
           <p className="truncate text-base font-semibold sm:text-lg">{status.track}</p>
           <p className="truncate text-xs text-white/75 sm:text-sm">{status.artist}</p>
-          {progress && (
-            <p className="mt-1 text-[10px] tabular-nums text-white/60">
-              {formatTime(progress.current)} / {formatTime(progress.duration)}
-            </p>
-          )}
         </div>
 
         <img
