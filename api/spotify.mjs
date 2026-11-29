@@ -8,13 +8,19 @@ let cached = null
 let inFlight = null
 
 async function readStatus() {
-  if (cached && cached.expiresAt > Date.now()) return cached.value
+  const now = Date.now()
+  if (cached && cached.expiresAt > now) {
+    // Tell the client how old this snapshot is so it can offset its progress
+    // anchor instead of treating cached progress_ms as fresh.
+    return { status: cached.value, ageMs: Math.max(0, now - cached.fetchedAt) }
+  }
 
   if (!inFlight) {
     inFlight = getSpotifyStatus()
       .then((value) => {
-        cached = { value, expiresAt: Date.now() + CACHE_TTL_MS }
-        return value
+        const fetchedAt = Date.now()
+        cached = { value, fetchedAt, expiresAt: fetchedAt + CACHE_TTL_MS }
+        return { status: value, ageMs: 0 }
       })
       .finally(() => {
         inFlight = null
@@ -37,8 +43,12 @@ export default async function handler(request, response) {
   response.setHeader('Cache-Control', 'private, no-store')
 
   try {
-    const status = await readStatus()
-    response.status(200).json(status)
+    const { status, ageMs } = await readStatus()
+    if (!status) {
+      response.status(200).json(status)
+      return
+    }
+    response.status(200).json({ ...status, ageMs })
   } catch (error) {
     console.error('[spotify] API error:', error)
     response.status(503).json({ error: 'Spotify data is unavailable' })

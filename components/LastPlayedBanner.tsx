@@ -18,6 +18,9 @@ type SpotifyStatus = LastPlayed & {
   progressMs?: number | null
   durationMs?: number | null
   next?: NextTrack | null
+  // Age of this snapshot on the server; used to keep progress in sync when
+  // the API serves a briefly cached response.
+  ageMs?: number
 }
 
 type ProgressAnchor = {
@@ -58,13 +61,25 @@ export function LastPlayedBanner() {
         if (!mounted || requestId !== latestRequest || !live?.track) return
 
         const at = Date.now()
+        const ageMs = Number.isFinite(live.ageMs) ? Math.max(0, live.ageMs!) : 0
+        const snapshotAt = at - ageMs
+        const nextAnchor: ProgressAnchor | null =
+          typeof live.progressMs === 'number'
+            ? { progressMs: live.progressMs, at: snapshotAt, key: trackKey(live) }
+            : null
+
         setStatus(live)
         setNow(at)
-        setAnchor(
-          typeof live.progressMs === 'number'
-            ? { progressMs: live.progressMs, at, key: trackKey(live) }
-            : null
-        )
+        setAnchor((prev) => {
+          if (!nextAnchor) return null
+          if (!prev || prev.key !== nextAnchor.key) return nextAnchor
+
+          // A cached snapshot already includes its age, so it should agree with
+          // the locally projected position. Keep the smoother local anchor
+          // unless there's a real jump (seek, resume on another device).
+          const projected = prev.progressMs + Math.max(0, snapshotAt - prev.at)
+          return Math.abs(nextAnchor.progressMs - projected) > 1000 ? nextAnchor : prev
+        })
       } catch {
         // Keep the build-time fallback if the API isn't available.
       }
