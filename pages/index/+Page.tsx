@@ -1,11 +1,14 @@
 import { Badges, Card, Eyebrow, GroupLabel } from '../../components/Card'
 import { CopyEmail } from '../../components/CopyEmail'
 import { FaCommentDots, FaDiscord, FaFacebookF, FaGithub, FaLinkedin, FaPhone } from 'react-icons/fa'
-import { LastPlayedBanner } from '../../components/LastPlayedBanner'
 import { GitHubFollowers } from '../../components/GitHubFollowers'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
 import { VisitorStatsCard } from '../../components/VisitorStatsCard'
+import { apiUrl } from '../../lib/api'
+import lastPlayed from '../../data/last-played.json'
+import { SpotifyBanner } from 'spotify-now-playing-banner'
+import 'spotify-now-playing-banner/styles.css'
 import config from '../../config.json'
 
 export { Page }
@@ -143,7 +146,10 @@ function Page() {
 
               <VisitorStatsCard />
 
-              <LastPlayedBanner />
+              <SpotifyBanner
+                initialStatus={{ ...lastPlayed, playing: false }}
+                endpoint={apiUrl('/api/spotify')}
+              />
 
             </div>
           </div>
