@@ -147,6 +147,7 @@ function Page() {
               <VisitorStatsCard />
 
               <SpotifyBanner
+                className="w-full sm:col-span-2"
                 initialStatus={{ ...lastPlayed, playing: false }}
                 endpoint={apiUrl('/api/spotify')}
               />
