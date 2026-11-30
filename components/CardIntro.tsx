@@ -4,12 +4,11 @@ import { useLoaderDone } from './LoaderContext'
 /**
  * First-load effect: a single fake cursor visits every card in turn, picks it
  * up and drags it into its real layout position. Runs on desktop view only,
- * once the splash loader has fully exited, and at most once per repeat window.
+ * once the splash loader has fully exited, and at most once per browser session.
  */
 const GRAB_INSET_X = 26
 const GRAB_INSET_Y = 22
-const STORAGE_KEY = 'card-intro-last-played'
-const REPLAY_AFTER_MS = 10 * 60 * 1000
+const STORAGE_KEY = 'card-intro-played'
 
 type Point = { x: number; y: number }
 
@@ -56,12 +55,10 @@ function isDesktopPointer() {
   )
 }
 
-/** Play only when there is no recent run recorded (or storage is unavailable). */
+/** Play only once per browser session (sessionStorage clears when the tab closes). */
 function shouldPlayIntro() {
   try {
-    const last = Number(window.localStorage.getItem(STORAGE_KEY))
-    if (!Number.isFinite(last) || last <= 0) return true
-    return Date.now() - last >= REPLAY_AFTER_MS
+    return window.sessionStorage.getItem(STORAGE_KEY) !== '1'
   } catch {
     return true
   }
@@ -69,7 +66,7 @@ function shouldPlayIntro() {
 
 function markIntroPlayed() {
   try {
-    window.localStorage.setItem(STORAGE_KEY, String(Date.now()))
+    window.sessionStorage.setItem(STORAGE_KEY, '1')
   } catch {
     // Storage can be blocked; the effect simply won't be remembered.
   }
@@ -197,7 +194,7 @@ export function CardIntro() {
     const cursorEl: HTMLDivElement = currentCursor
     startedRef.current = true
     cancelledRef.current = false
-    // Record the run now so a reload (or a second tab) can't replay it right away.
+    // Record the run now so a reload in the same tab can't replay it.
     markIntroPlayed()
 
     const states = statesRef.current
