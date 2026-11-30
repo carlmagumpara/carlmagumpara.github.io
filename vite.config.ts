@@ -1,8 +1,8 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import vike from 'vike/plugin'
-import { defineConfig, type Plugin, type ViteDevServer } from 'vite'
-import { getSpotifyStatus } from './lib/spotify.mjs'
+import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite'
+import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
 import { getGithubProfile } from './lib/github.mjs'
 import { createCursorHub } from './lib/cursor-hub.mjs'
 import { createVisitorsHandler } from './lib/visitors.mjs'
@@ -10,21 +10,29 @@ import { createHeartsHandler } from './lib/hearts.mjs'
 import { createAnalyticsHandler } from './lib/analytics.mjs'
 import { createChatServer } from './lib/chat-server.mjs'
 
-// Vercel serves /api/spotify in production; this mirrors it for `vite dev`.
-function spotifyApiDev() {
+// Vercel serves /api/spotify in production; this mirrors it for `vite dev`
+// with the same handler, so credentials never reach the client bundle.
+function spotifyApiDev(mode: string): Plugin {
+  const env = loadEnv(mode, process.cwd(), '')
+  const clientId = env.SPOTIFY_CLIENT_ID || process.env.SPOTIFY_CLIENT_ID
+  const clientSecret = env.SPOTIFY_CLIENT_SECRET || process.env.SPOTIFY_CLIENT_SECRET
+  const refreshToken = env.SPOTIFY_REFRESH_TOKEN || process.env.SPOTIFY_REFRESH_TOKEN
+  const credentials = clientId && clientSecret && refreshToken
+    ? { clientId, clientSecret, refreshToken }
+    : null
+  const handler = credentials ? createSpotifyHandler(credentials) : null
+
   return {
     name: 'spotify-api-dev',
     configureServer(server: ViteDevServer) {
-      server.middlewares.use('/api/spotify', async (_request, response) => {
-        response.setHeader('Content-Type', 'application/json')
-        response.setHeader('Cache-Control', 'private, no-store')
-
-        try {
-          response.end(JSON.stringify(await getSpotifyStatus()))
-        } catch (error) {
-          response.statusCode = 503
-          response.end(JSON.stringify({ error: error instanceof Error ? error.message : 'Spotify unavailable' }))
+      server.middlewares.use('/api/spotify', (request, response) => {
+        if (!handler) {
+          response.statusCode = 200
+          response.setHeader('Content-Type', 'application/json')
+          response.end('null')
+          return
         }
+        void handler(request, response)
       })
     }
   }
@@ -128,7 +136,7 @@ function chatApiDev(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // This repo is the user site (carlmagumpara.github.io), so Pages serves it at
   // the domain root. Keep absolute asset URLs pointing at "/" in production.
   base: '/',
@@ -136,7 +144,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     vike(),
-    spotifyApiDev(),
+    spotifyApiDev(mode),
     githubApiDev(),
     visitorsApiDev(),
     heartsApiDev(),
@@ -144,4 +152,4 @@ export default defineConfig({
     cursorWsDev(),
     chatApiDev()
   ]
-})
+}))

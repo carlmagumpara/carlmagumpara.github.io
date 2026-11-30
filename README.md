@@ -238,9 +238,9 @@ If you are adding this from scratch, create that file at
 | Secret | Required? | Purpose |
 | --- | --- | --- |
 | `GITHUB_TOKEN` | Auto | Provided by Actions; raises the GitHub API rate limit (no need to add manually) |
-| `SPOTIFY_CLIENT_ID` | Optional | Manual refresh via `npm run spotify` |
-| `SPOTIFY_CLIENT_SECRET` | Optional | Manual refresh via `npm run spotify` |
-| `SPOTIFY_REFRESH_TOKEN` | Optional | Manual refresh via `npm run spotify` |
+| `SPOTIFY_CLIENT_ID` | Optional | Server-side status endpoint + manual refresh via `npm run spotify` |
+| `SPOTIFY_CLIENT_SECRET` | Optional | Server-side status endpoint + manual refresh via `npm run spotify` |
+| `SPOTIFY_REFRESH_TOKEN` | Optional | Server-side status endpoint + manual refresh via `npm run spotify` |
 
 Spotify data is no longer refreshed by `npm run dev` or `npm run build`. Builds
 use the committed `data/last-played.json` as-is; run `npm run spotify` locally when
@@ -248,6 +248,11 @@ you want to update it, then commit the change. If the refresh token rotates, upd
 the repository secret. Showing the live "Up next" track additionally requires a
 token authorized with `user-read-currently-playing` and `user-read-playback-state`;
 see `_docs/SPOTIFY_SETUP.md` for the re-authorization URL.
+
+The `SpotifyBanner` component polls `/api/spotify`, which is served by the
+`spotify-now-playing-banner/server` handler. Credentials stay on the server and are
+never bundled into client JS. Without them the endpoint returns `null` and the
+banner keeps showing the committed `data/last-played.json` snapshot.
 
 ### Repository variables for the API URLs
 

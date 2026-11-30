@@ -1,56 +1,31 @@
-import { getSpotifyStatus } from '../lib/spotify.mjs'
+import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
+import { loadSpotifyEnv } from '../lib/spotify.mjs'
 
-// The browser polls every 3s and each visitor reaches this endpoint separately.
-// Share one upstream request across visitors for a few seconds so the queue
-// lookup doesn't multiply Spotify API calls.
-const CACHE_TTL_MS = 5_000
-let cached = null
-let inFlight = null
+// Vercel injects these at runtime; load .env files for local invocations too.
+loadSpotifyEnv()
 
-async function readStatus() {
-  const now = Date.now()
-  if (cached && cached.expiresAt > now) {
-    // Tell the client how old this snapshot is so it can offset its progress
-    // anchor instead of treating cached progress_ms as fresh.
-    return { status: cached.value, ageMs: Math.max(0, now - cached.fetchedAt) }
-  }
-
-  if (!inFlight) {
-    inFlight = getSpotifyStatus()
-      .then((value) => {
-        const fetchedAt = Date.now()
-        cached = { value, fetchedAt, expiresAt: fetchedAt + CACHE_TTL_MS }
-        return { status: value, ageMs: 0 }
-      })
-      .finally(() => {
-        inFlight = null
-      })
-  }
-
-  return inFlight
+const credentials = {
+  clientId: process.env.SPOTIFY_CLIENT_ID,
+  clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
+  refreshToken: process.env.SPOTIFY_REFRESH_TOKEN
 }
 
-export default async function handler(request, response) {
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    response.status(405).json({ error: 'Method not allowed' })
+const hasCredentials = Boolean(
+  credentials.clientId && credentials.clientSecret && credentials.refreshToken
+)
+
+const handler = hasCredentials ? createSpotifyHandler(credentials) : null
+
+export default async function spotifyEndpoint(request, response) {
+  // Without credentials the banner keeps showing its committed snapshot.
+  if (!handler) {
+    response.statusCode = 200
+    response.setHeader('Content-Type', 'application/json; charset=utf-8')
+    response.setHeader('Cache-Control', 'no-store')
+    response.setHeader('Access-Control-Allow-Origin', '*')
+    response.end('null')
     return
   }
 
-  // Allow the GitHub Pages site to read this public data cross-origin.
-  response.setHeader('Access-Control-Allow-Origin', '*')
-
-  // Always give the browser fresh data when the page is refreshed.
-  response.setHeader('Cache-Control', 'private, no-store')
-
-  try {
-    const { status, ageMs } = await readStatus()
-    if (!status) {
-      response.status(200).json(status)
-      return
-    }
-    response.status(200).json({ ...status, ageMs })
-  } catch (error) {
-    console.error('[spotify] API error:', error)
-    response.status(503).json({ error: 'Spotify data is unavailable' })
-  }
+  await handler(request, response)
 }
