@@ -4,11 +4,12 @@ import { useLoaderDone } from './LoaderContext'
 /**
  * First-load effect: a single fake cursor visits every card in turn, picks it
  * up and drags it into its real layout position. Runs on desktop view only,
- * once the splash loader has fully exited, and at most once per browser session.
+ * once the splash loader has fully exited, and at most once every 24 hours.
  */
 const GRAB_INSET_X = 26
 const GRAB_INSET_Y = 22
-const STORAGE_KEY = 'card-intro-played'
+const STORAGE_KEY = 'card-intro-last-played'
+const REPLAY_INTERVAL_MS = 24 * 60 * 60 * 1000
 
 type Point = { x: number; y: number }
 
@@ -55,10 +56,11 @@ function isDesktopPointer() {
   )
 }
 
-/** Play only once per browser session (sessionStorage clears when the tab closes). */
+/** Play at most once every 24 hours (persists across tabs and browser restarts). */
 function shouldPlayIntro() {
   try {
-    return window.sessionStorage.getItem(STORAGE_KEY) !== '1'
+    const lastPlayed = Number(window.localStorage.getItem(STORAGE_KEY))
+    return !Number.isFinite(lastPlayed) || lastPlayed <= 0 || Date.now() - lastPlayed >= REPLAY_INTERVAL_MS
   } catch {
     return true
   }
@@ -66,7 +68,7 @@ function shouldPlayIntro() {
 
 function markIntroPlayed() {
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, '1')
+    window.localStorage.setItem(STORAGE_KEY, String(Date.now()))
   } catch {
     // Storage can be blocked; the effect simply won't be remembered.
   }
