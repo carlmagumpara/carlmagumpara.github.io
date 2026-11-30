@@ -81,45 +81,27 @@
   "projects": [
     {
       "name": "LexMeet",
-      "description": "The leading online marketplace for Clients and Lawyers",
+      "description": "The leading online marketplace for Clients and Lawyers — available on the web, Android, and iOS.",
       "href": "https://lexmeet.com",
-      "tags": ["Website", "Web"],
-      "images": ["/projects/lexmeet-web.png"]
+      "tags": ["Website", "Web", "Android", "Google Play", "iOS", "App Store"],
+      "images": ["/projects/lexmeet-web.png", "/projects/lexmeet-android.png", "/projects/lexmeet-ios.png"],
+      "links": [
+        {
+          "label": "Google Play",
+          "href": "https://play.google.com/store/apps/details?id=com.lexmeet&hl=en"
+        },
+        {
+          "label": "App Store",
+          "href": "https://apps.apple.com/ph/app/lexmeet-legal-help-simplified/id1451815948"
+        }
+      ]
     },
     {
-      "name": "LexMeet for Android",
-      "description": "LexMeet's Android app on Google Play.",
-      "href": "https://play.google.com/store/apps/details?id=com.lexmeet&hl=en",
-      "tags": ["Android", "Google Play"],
-      "images": ["/projects/lexmeet-android.png"]
-    },
-    {
-      "name": "LexMeet for iOS",
-      "description": "LexMeet: Legal Help Simplified on the App Store.",
-      "href": "https://apps.apple.com/ph/app/lexmeet-legal-help-simplified/id1451815948",
-      "tags": ["iOS", "App Store"],
-      "images": ["/projects/lexmeet-ios.png"]
-    },
-    {
-      "name": "E-Law Solutions",
+      "name": "E-Law Solutions App",
       "description": "A smart system that empowers lawyers to monitor their day-to-day activities. E-Law Solutions ® lets you focus on your profession and expand your potential through technology and business intelligence solutions.",
       "href": "https://www.e-lawsolutions.com",
       "tags": ["Website", "Web"],
       "images": ["/projects/e-law-solutions.png"]
-    },
-    {
-      "name": "Neon Drive",
-      "description": "A real-time multiplayer driving tag game — start a room, share a six-character code, and drift through a shared city with friends.",
-      "href": "https://car-tag-game-pi.vercel.app",
-      "tags": ["Web App", "Multiplayer", "Game"],
-      "images": ["/projects/neon-drive-1.png", "/projects/neon-drive-2.png"]
-    },
-    {
-      "name": "Nostalgic Tunes",
-      "description": "A personal music library for uploading, organizing, and streaming songs, albums, artists, and genres.",
-      "href": "https://nostalgic-tunes.vercel.app",
-      "tags": ["Web App", "Music"],
-      "images": ["/projects/nostalgic-tunes.png"]
     },
     {
       "name": "TECHNOLOGY meets LEGAL PRACTICE",
@@ -127,6 +109,13 @@
       "href": "https://techmeetslegal.vercel.app",
       "tags": ["Website", "Legal Tech"],
       "images": ["/projects/techmeetslegal.png"]
+    },
+    {
+      "name": "Neon Drive",
+      "description": "A real-time multiplayer driving tag game — start a room, share a six-character code, and drift through a shared city with friends.",
+      "href": "https://car-tag-game-pi.vercel.app",
+      "tags": ["Web App", "Multiplayer", "Game"],
+      "images": ["/projects/neon-drive-1.png", "/projects/neon-drive-2.png"]
     },
     {
       "name": "Z-Call",
@@ -141,6 +130,13 @@
       "href": "https://z-drop-omega.vercel.app",
       "tags": ["Web App", "P2P", "Realtime"],
       "images": ["/projects/z-drop-1.png", "/projects/z-drop-2.png"]
+    },
+    {
+      "name": "Nostalgic Tunes",
+      "description": "A personal music library for uploading, organizing, and streaming songs, albums, artists, and genres.",
+      "href": "https://nostalgic-tunes.vercel.app",
+      "tags": ["Web App", "Music"],
+      "images": ["/projects/nostalgic-tunes.png"]
     }
   ]
 }

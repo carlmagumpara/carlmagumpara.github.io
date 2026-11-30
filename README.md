@@ -49,7 +49,7 @@ changes needed.
 | `githubUsername` | Contribution chart, social image URL, and the build-time GitHub fetch in `lib/github.mjs` |
 | `technology[]` | "Stack & Tools" card: each group has a `title` and an `items` array of tool names |
 | `workExperience[]` | `/work-experience` page: `company`, `location`, `role`, `period`, and `bullets[]` |
-| `projects[]` | `/projects` page: `name`, `href`, `description`, and `tags[]` |
+| `projects[]` | `/projects` page: `name`, `href`, `description`, `tags[]`, `images[]`, and optional extra `links[]` (`label`, `href`) |
 
 ### How to add information
 
@@ -85,9 +85,14 @@ changes needed.
      "name": "My Project",
      "href": "https://github.com/<user>/<repo>",
      "description": "Short description of what it does.",
-     "tags": ["React", "Node JS"]
+     "tags": ["React", "Node JS"],
+     "images": ["/projects/my-project.png"],
+     "links": [{ "label": "Live demo", "href": "https://example.com" }]
    }
    ```
+
+   `images[]` are shown in the card's carousel; `links[]` is optional and adds
+   extra links below the description (the title already links to `href`).
 
 5. Preview and verify:
 
