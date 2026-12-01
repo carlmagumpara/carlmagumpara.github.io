@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { Loader } from '../components/Loader'
 import { LoaderContext } from '../components/LoaderContext'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -22,6 +23,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   return (
     <LoaderContext.Provider value={loaderDone}>
       <LivePresenceProvider>
+        <Analytics />
         <AnalyticsTracker />
         <Loader onDone={handleLoaderDone} />
         <ZoomEffects />
