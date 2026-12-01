@@ -103,7 +103,13 @@
       "description": "A smart system that empowers lawyers to monitor their day-to-day activities. E-Law Solutions ® lets you focus on your profession and expand your potential through technology and business intelligence solutions.",
       "href": "https://www.e-lawsolutions.com",
       "tags": ["Website", "Web"],
-      "images": ["/projects/e-law-solutions.png"]
+      "images": ["/projects/e-law-solutions.png"],
+      "links": [
+        {
+          "label": "Website",
+          "href": "http://www.e-lawsolutions.com/"
+        }
+      ]
     },
     {
       "name": "TECHNOLOGY meets LEGAL PRACTICE",
@@ -117,21 +123,39 @@
       "description": "A real-time multiplayer driving tag game — start a room, share a six-character code, and drift through a shared city with friends.",
       "href": "https://car-tag-game-pi.vercel.app",
       "tags": ["Web App", "Multiplayer", "Game"],
-      "images": ["/projects/neon-drive-1.png", "/projects/neon-drive-2.png"]
+      "images": ["/projects/neon-drive-1.png", "/projects/neon-drive-2.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/car-tag-game"
+        }
+      ]
     },
     {
       "name": "Z-Call",
       "description": "Browser-based peer-to-peer video calls — create a room, share a link, and start talking with no account or download.",
       "href": "https://z-call.vercel.app",
       "tags": ["Web App", "WebRTC", "Realtime"],
-      "images": ["/projects/z-call.png"]
+      "images": ["/projects/z-call.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/z-call"
+        }
+      ]
     },
     {
       "name": "Z-Drop",
       "description": "Secure peer-to-peer file sharing with chat — create a private room and send files instantly, with no limits or delays.",
       "href": "https://z-drop-omega.vercel.app",
       "tags": ["Web App", "P2P", "Realtime"],
-      "images": ["/projects/z-drop-1.png", "/projects/z-drop-2.png"]
+      "images": ["/projects/z-drop-1.png", "/projects/z-drop-2.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/z-drop"
+        }
+      ]
     },
     {
       "name": "Nostalgic Tunes",
