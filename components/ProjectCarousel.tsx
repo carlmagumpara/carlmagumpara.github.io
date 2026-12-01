@@ -20,7 +20,7 @@ export function ProjectCarousel({ images, name }: { images: string[]; name: stri
           src={images[index]}
           alt={`${name} screenshot ${index + 1} of ${count}`}
           loading="lazy"
-          className="h-56 w-full object-contain"
+          className="h-72 w-full object-contain sm:h-96"
         />
         {count > 1 && (
           <>
