@@ -7,6 +7,8 @@
     "email": "magumparacarlanthony@gmail.com",
     "phone": "(+63) 950-780-3663",
     "github": "https://github.com/carlmagumpara",
+    "npm": "https://www.npmjs.com/~carlmagumpara",
+    "appbuildersph": "https://appbuildersph.com/makers/carlmagumpara",
     "linkedin": "https://www.linkedin.com/in/carlmagumpara",
     "facebook": "https://www.facebook.com/im.crlm",
     "discord": "https://discord.com"
@@ -137,6 +139,101 @@
       "href": "https://nostalgic-tunes.vercel.app",
       "tags": ["Web App", "Music"],
       "images": ["/projects/nostalgic-tunes.png"]
+    },
+    {
+      "name": "AI Meta Tags Remover",
+      "description": "A privacy-focused, browser-based tool for inspecting and removing supported image metadata. It flags possible AI-related indicators without claiming to detect AI-generated images, and never silently removes provenance or authenticity records.",
+      "href": "https://ai-meta-tags-remover.vercel.app",
+      "tags": ["Web App", "Privacy", "Browser Tool"],
+      "images": ["/projects/ai-meta-tags-remover.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/ai-meta-tags-remover"
+        }
+      ]
+    },
+    {
+      "name": "Trimly",
+      "description": "Remove image backgrounds in seconds with on-device AI. Cut out any subject, swap the background, and export a crisp transparent PNG at its original resolution — private, fast, and free with no uploads or sign-up.",
+      "href": "https://trimly-green-phi.vercel.app",
+      "tags": ["Web App", "AI", "Image Editing"],
+      "images": ["/projects/trimly.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/trimly"
+        }
+      ]
+    },
+    {
+      "name": "Spotify Now Playing Banner",
+      "description": "A reusable React component that shows what you're listening to on Spotify — track, artist, album art, live progress, and the next item in your queue. Drop it into any app with no dashboard or config required.",
+      "href": "https://spotify-now-playing-banner.vercel.app",
+      "tags": ["React", "Spotify", "Open Source"],
+      "images": ["/projects/spotify-now-playing-banner.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/spotify-now-playing-banner"
+        },
+        {
+          "label": "npm",
+          "href": "https://www.npmjs.com/package/spotify-now-playing-banner"
+        }
+      ]
+    },
+    {
+      "name": "Paperly",
+      "description": "A responsive PDF editor that lets you annotate, reorganise, and export documents entirely in your browser. No account, upload, backend, or database — your files never leave your device.",
+      "href": "https://paperly-coral-iota.vercel.app",
+      "tags": ["Web App", "PDF", "Privacy"],
+      "images": ["/projects/paperly.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/paperly"
+        }
+      ]
+    },
+    {
+      "name": "One More Round?",
+      "description": "A single-device party game for house parties and game nights, with six playable modes, animated cards, group voting, custom prompts, and no sign-up required.",
+      "href": "https://one-more-round-ivory.vercel.app",
+      "tags": ["Web App", "Game", "Party"],
+      "images": ["/projects/one-more-round.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/one-more-round"
+        }
+      ]
+    },
+    {
+      "name": "Retro Photo Booth",
+      "description": "A nostalgic, fully client-side photo booth. Take webcam photos, apply vintage film looks, arrange them into a classic photo strip, and download a high-resolution PNG — all in the browser, with no backend and no uploads.",
+      "href": "https://retro-photo-booth-virid.vercel.app",
+      "tags": ["Web App", "Photography", "Creative"],
+      "images": ["/projects/retro-photo-booth.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/retro-photo-booth"
+        }
+      ]
+    },
+    {
+      "name": "Virtual Hangout",
+      "description": "A cozy, browser-based multiplayer 2D world. Create a character, explore a plaza, park, café, and beach, chat and emote with nearby players, sit on benches, enter buildings, and talk by voice when someone is close enough.",
+      "href": "https://virtual-hangout-ashen.vercel.app",
+      "tags": ["Web App", "Multiplayer", "Realtime"],
+      "images": ["/projects/virtual-hangout.png"],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/carlmagumpara/virtual-hangout"
+        }
+      ]
     }
   ]
 }

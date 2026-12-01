@@ -3,7 +3,7 @@ import { Eyebrow } from '../../components/Card'
 import { ContactForm } from '../../components/ContactForm'
 import { CopyEmail } from '../../components/CopyEmail'
 import { SectionPage } from '../../components/SectionPage'
-import { FaDiscord, FaFacebookF, FaGithub, FaLinkedin, FaPhone } from 'react-icons/fa'
+import { FaDiscord, FaFacebookF, FaGlobe, FaGithub, FaLinkedin, FaNpm, FaPhone } from 'react-icons/fa'
 
 const { profile } = config
 
@@ -49,6 +49,16 @@ function Page() {
               <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
                 <a href={profile.discord} target="_blank" rel="noreferrer" aria-label="Discord">
                   <FaDiscord />
+                </a>
+              </li>
+              <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                <a href={profile.npm} target="_blank" rel="noreferrer" aria-label="npm">
+                  <FaNpm />
+                </a>
+              </li>
+              <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                <a href={profile.appbuildersph} target="_blank" rel="noreferrer" aria-label="App Builders PH">
+                  <FaGlobe />
                 </a>
               </li>
             </ul>

@@ -1,6 +1,6 @@
 import { Badges, Card, Eyebrow, GroupLabel } from '../../components/Card'
 import { CopyEmail } from '../../components/CopyEmail'
-import { FaCommentDots, FaDiscord, FaFacebookF, FaGithub, FaLinkedin, FaPhone } from 'react-icons/fa'
+import { FaCommentDots, FaDiscord, FaFacebookF, FaGlobe, FaGithub, FaLinkedin, FaNpm, FaPhone } from 'react-icons/fa'
 import { GitHubFollowers } from '../../components/GitHubFollowers'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
@@ -88,6 +88,16 @@ function Page() {
                       <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
                         <a href={profile.discord} target="_blank" rel="noreferrer" aria-label="Discord">
                           <FaDiscord />
+                        </a>
+                      </li>
+                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                        <a href={profile.npm} target="_blank" rel="noreferrer" aria-label="npm">
+                          <FaNpm />
+                        </a>
+                      </li>
+                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                        <a href={profile.appbuildersph} target="_blank" rel="noreferrer" aria-label="App Builders PH">
+                          <FaGlobe />
                         </a>
                       </li>
                     </ul>
