@@ -59,6 +59,17 @@ function Page() {
             <div className="order-3 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-4">
                 <Card className="h-full">
+                  <Eyebrow>Currently</Eyebrow>
+                  <p className="text-muted text-sm font-medium">Available for freelance &amp; projects</p>
+                  <p className="text-muted mt-2 text-sm">
+                    I build and maintain full-stack systems—web, APIs, and mobile—focused on quality and long-term
+                    maintainability.
+                  </p>
+                </Card>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <Card className="h-full">
                   <Eyebrow>Get in touch</Eyebrow>
                   <ul className="flex flex-col gap-2 text-sm">
                     <li>
@@ -108,17 +119,6 @@ function Page() {
                       Send a Message →
                     </a>
                   </div>
-                </Card>
-              </div>
-
-              <div className="flex flex-col gap-4">
-                <Card className="h-full">
-                  <Eyebrow>Currently</Eyebrow>
-                  <p className="text-muted text-sm font-medium">Available for freelance &amp; projects</p>
-                  <p className="text-muted mt-2 text-sm">
-                    I build and maintain full-stack systems—web, APIs, and mobile—focused on quality and long-term
-                    maintainability.
-                  </p>
                 </Card>
               </div>
 
