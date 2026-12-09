@@ -119,6 +119,10 @@ function Page() {
                 </Card>
               </div>
 
+              <Card className="sm:col-span-2" id="projects">
+                <ProjectShowcase projects={projects} />
+              </Card>
+
               <Card className="sm:col-span-2" id="work-experience">
                 <Eyebrow>Work Experience</Eyebrow>
                 <ul className="mt-3 flex flex-col gap-6">
@@ -139,10 +143,6 @@ function Page() {
                     </li>
                   ))}
                 </ul>
-              </Card>
-
-              <Card className="sm:col-span-2" id="projects">
-                <ProjectShowcase projects={projects} />
               </Card>
 
               <Card className="sm:col-span-2">
