@@ -1,19 +1,31 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { apiRequest } from '../lib/chat-client'
+import { DashboardShell, type DashboardSection } from './DashboardShell'
 
 type Session = { username: string; csrf: string }
 
+const PAGE_META: Record<DashboardSection, { title: string; description: string }> = {
+  dashboard: {
+    title: 'Dashboard',
+    description: 'Site analytics, engagement, and visitor activity.'
+  },
+  chat: {
+    title: 'Chat Inbox',
+    description: 'Read and reply to visitor messages in real time.'
+  }
+}
+
 /**
  * Gate private pages behind the chat admin session. The session cookie is
- * validated by the chat backend, so analytics and inbox share one login.
+ * validated by the chat backend, so analytics and inbox share one login, and
+ * both pages render inside the same admin shell.
  */
 export function AdminGate({
   children,
-  actions
+  section
 }: {
   children: ReactNode
-  /** Extra controls shown only after sign-in, next to the log out button. */
-  actions?: ReactNode
+  section: DashboardSection
 }) {
   const [phase, setPhase] = useState<'checking' | 'login' | 'ready'>('checking')
   const [session, setSession] = useState<Session | null>(null)
@@ -81,9 +93,10 @@ export function AdminGate({
 
   if (phase === 'login') {
     return (
-      <div className="flex justify-center py-8">
+      <div className="flex min-h-screen items-center justify-center px-4 py-16">
         <section className="card w-full max-w-md px-6 py-8 sm:px-8">
-          <h2 className="text-2xl font-bold">Sign in</h2>
+          <p className="label-eyebrow text-label text-[11px]">Admin console</p>
+          <h1 className="mt-2 text-2xl font-bold">Sign in</h1>
           <p className="text-muted mt-2 text-sm">This dashboard is private. Sign in with the owner account.</p>
           <form onSubmit={handleLogin} className="mt-6 grid gap-4" autoComplete="on">
             <div>
@@ -122,29 +135,23 @@ export function AdminGate({
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
+          <a href="/" className="link-brand mt-6 inline-block text-xs font-semibold">
+            ← Back to site
+          </a>
         </section>
       </div>
     )
   }
 
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <p className="text-muted">
-          Signed in as <span className="font-semibold">{session?.username}</span>
-        </p>
-        <div className="flex items-center gap-4">
-          {actions}
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            className="link-brand font-semibold"
-          >
-            Log out
-          </button>
-        </div>
-      </div>
+    <DashboardShell
+      section={section}
+      username={session?.username ?? ''}
+      title={PAGE_META[section].title}
+      description={PAGE_META[section].description}
+      onLogout={() => void handleLogout()}
+    >
       {children}
-    </div>
+    </DashboardShell>
   )
 }

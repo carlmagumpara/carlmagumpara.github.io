@@ -521,25 +521,40 @@ export function ChatAdmin({ embedded = false } = {}) {
     <Root
       className={
         embedded
-          ? 'flex flex-col'
+          ? 'flex min-h-0 grow flex-col'
           : 'mx-auto flex min-h-screen max-w-6xl flex-col px-4 py-8 sm:px-6'
       }
     >
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Chat inbox</h1>
-          <p className="text-muted mt-1 text-xs">
-            Signed in as {session.username} ·{' '}
+      <header className={cn('mb-5 flex flex-wrap items-center justify-between gap-3', embedded && 'mb-3')}>
+        {embedded ? (
+          <p className="text-muted ml-auto flex items-center gap-2 rounded-full bg-base-200 px-3 py-1 text-[0.7rem] font-semibold">
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                status === 'online' ? 'bg-emerald-500' : status === 'connecting' ? 'animate-pulse bg-amber-500' : 'bg-base-content/30'
+              )}
+              aria-hidden="true"
+            />
             {status === 'online' ? 'Live' : status === 'connecting' ? 'Reconnecting…' : 'Offline'}
           </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="btn-primary bg-none bg-[var(--base-200)] text-base-content shadow-none"
-        >
-          <FaSignOutAlt size={14} /> <span className="ml-2">Log out</span>
-        </button>
+        ) : (
+          <div>
+            <h1 className="text-2xl font-bold">Chat inbox</h1>
+            <p className="text-muted mt-1 text-xs">
+              Signed in as {session.username} ·{' '}
+              {status === 'online' ? 'Live' : status === 'connecting' ? 'Reconnecting…' : 'Offline'}
+            </p>
+          </div>
+        )}
+        {!embedded && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="btn-primary bg-none bg-[var(--base-200)] text-base-content shadow-none"
+          >
+            <FaSignOutAlt size={14} /> <span className="ml-2">Log out</span>
+          </button>
+        )}
       </header>
 
       {error && (
@@ -548,7 +563,7 @@ export function ChatAdmin({ embedded = false } = {}) {
         </div>
       )}
 
-      <div className="card grid min-h-[32rem] flex-1 grid-cols-1 overflow-hidden md:grid-cols-[20rem_1fr]">
+      <div className="card grid min-h-[24rem] flex-1 grid-cols-1 overflow-hidden md:grid-cols-[20rem_1fr]">
         <aside
           className={cn(
             'flex min-h-0 flex-col border-base-200 md:border-r',
