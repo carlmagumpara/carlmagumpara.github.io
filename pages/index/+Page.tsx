@@ -1,7 +1,7 @@
 import { Badges, Card, Eyebrow, GroupLabel } from '../../components/Card'
 import { CopyEmail } from '../../components/CopyEmail'
 import { ProjectShowcase } from '../../components/ProjectShowcase'
-import { FaCommentDots, FaDiscord, FaFacebookF, FaGlobe, FaGithub, FaLinkedin, FaNpm, FaPhone } from 'react-icons/fa'
+import { FaCommentDots, FaDiscord, FaDownload, FaFacebookF, FaGlobe, FaGithub, FaLinkedin, FaNpm, FaPhone } from 'react-icons/fa'
 import { GitHubFollowers } from '../../components/GitHubFollowers'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
@@ -48,6 +48,13 @@ function Page() {
 
                 <div className="text-muted mt-3 space-y-3 text-sm">
                   <p>{profile.bio}</p>
+                  <a
+                    href={profile.resume}
+                    download
+                    className="link-brand inline-flex items-center gap-2 font-semibold"
+                  >
+                    <FaDownload aria-hidden="true" /> Download resume
+                  </a>
                 </div>
 
               </div>
