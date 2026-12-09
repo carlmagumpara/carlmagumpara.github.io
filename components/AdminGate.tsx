@@ -7,7 +7,14 @@ type Session = { username: string; csrf: string }
  * Gate private pages behind the chat admin session. The session cookie is
  * validated by the chat backend, so analytics and inbox share one login.
  */
-export function AdminGate({ children }: { children: ReactNode }) {
+export function AdminGate({
+  children,
+  actions
+}: {
+  children: ReactNode
+  /** Extra controls shown only after sign-in, next to the log out button. */
+  actions?: ReactNode
+}) {
   const [phase, setPhase] = useState<'checking' | 'login' | 'ready'>('checking')
   const [session, setSession] = useState<Session | null>(null)
   const [credentials, setCredentials] = useState({ username: '', password: '' })
@@ -126,13 +133,16 @@ export function AdminGate({ children }: { children: ReactNode }) {
         <p className="text-muted">
           Signed in as <span className="font-semibold">{session?.username}</span>
         </p>
-        <button
-          type="button"
-          onClick={() => void handleLogout()}
-          className="link-brand font-semibold"
-        >
-          Log out
-        </button>
+        <div className="flex items-center gap-4">
+          {actions}
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="link-brand font-semibold"
+          >
+            Log out
+          </button>
+        </div>
       </div>
       {children}
     </div>
