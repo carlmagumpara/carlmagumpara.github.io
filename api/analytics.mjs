@@ -1,5 +1,5 @@
 import { createAnalyticsHandler } from '../lib/analytics.mjs'
 
 // Vercel Node function: records batched page-view/click events and serves the
-// aggregates used by the /analytics page.
+// aggregates used by the /dashboard page.
 export default createAnalyticsHandler()

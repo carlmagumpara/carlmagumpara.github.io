@@ -34,7 +34,7 @@ endpoints must stay deployed on Vercel:
 | `/api/hearts` | `api/hearts.mjs` | Persistent unique heart counter (one per visitor) |
 | `/api/analytics` | `api/analytics.mjs` | View/click event ingestion and dashboard aggregates |
 
-The unique visitor counter and the `/analytics` dashboard are backed by the same
+The unique visitor counter and the `/dashboard` analytics are backed by the same
 Upstash Redis database (see `_docs/visitor-counter.md` and `_docs/analytics.md`).
 The visitor counter sends a persistent `visitor:id` from `localStorage` and stores
 only an HMAC of it, so repeat visits are deduplicated. Analytics counts pageviews
@@ -51,7 +51,17 @@ to GitHub Pages, while leaving the API routes reachable:
   "outputDirectory": "dist/client",
   "redirects": [
     {
-      "source": "/:path((?!api/).*)",
+      "source": "/chat",
+      "destination": "/dashboard/chat",
+      "permanent": true
+    },
+    {
+      "source": "/analytics",
+      "destination": "/dashboard",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api/|dashboard|assets/).*)",
       "has": [{ "type": "host", "value": ".*\\.vercel\\.app$" }],
       "destination": "https://carlmagumpara.github.io/:path*",
       "permanent": true
@@ -62,12 +72,14 @@ to GitHub Pages, while leaving the API routes reachable:
 
 The rule fires only for `*.vercel.app` hosts (production **and** preview
 deployments) and sends a `308` to the same path on `carlmagumpara.github.io`
-(query strings pass through). The negative lookahead `(?!api/)` keeps
-`/api/github`, `/api/spotify`, `/api/visitors`, `/api/analytics`, and
-`/api/cursor` exempt so the GitHub Pages site can still call the live Vercel
-functions and WebSocket. Requests to custom
-domains and `localhost` are unaffected. Note that Vercel's `has` host matching
-works when deployed but **not** under `vercel dev`, so local dev never redirects.
+(query strings pass through). The negative lookahead keeps `api/`, `dashboard`,
+and `assets/` exempt, so the GitHub Pages site can still call the live Vercel
+functions and WebSocket, and `/dashboard` stays on the Vercel origin where chat
+login works. Old `/chat` redirects to `/dashboard/chat`, and old `/analytics`
+redirects to `/dashboard`.
+Requests to custom domains and `localhost` are unaffected. Note that Vercel's
+`has` host matching works when deployed but **not** under `vercel dev`, so local
+dev never redirects.
 
 After any change to `lib/api.ts`, `api/*.mjs`, the Vercel project URL, or the
 `VITE_*` values, confirm the functions still respond (e.g. open
@@ -265,7 +277,7 @@ Then check:
    | Vercel `/api/github`, `/api/spotify`, `/api/cursor` | 200 / live socket |
     | Vercel `/api/visitors` (POST plain-text id) | 200 JSON with `total` and `today` |
     | `https://carlmagumpara.github.io/` badge | Shows unique count above the live-presence badge |
-   | Vercel `/`, `/projects`, `/work-experience` | `308` → same path on `carlmagumpara.github.io` |
+   | Vercel `/`, `/get-in-touch` | `308` → same path on `carlmagumpara.github.io` |
 
 If dev tools show API calls going to the configured `VITE_VERCEL_API_ORIGIN`, the
 runtime routing is working as intended.
@@ -276,7 +288,7 @@ runtime routing is working as intended.
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Visiting the Vercel URL doesn't redirect | Redirect rule not deployed yet, or host isn't `*.vercel.app` | Redeploy Vercel; check `curl -I https://<project>.vercel.app/projects` returns a `308` to `carlmagumpara.github.io/projects` |
+| Visiting the Vercel URL doesn't redirect | Redirect rule not deployed yet, or host isn't `*.vercel.app` | Redeploy Vercel; check `curl -I https://<project>.vercel.app/get-in-touch` returns a `308` to `carlmagumpara.github.io/get-in-touch` |
 | API/WebSocket calls from GitHub Pages fail after adding the redirect | `/api/*` got caught by the redirect rule | Keep the `(?!api/)` lookahead in `vercel.json`; `curl -I https://<project>.vercel.app/api/github` must return `200`, not `308` |
 | Site 404s right after enabling Pages | Source is still "Deploy from a branch" | Set Source to **GitHub Actions** and re-run the workflow |
 | Blank page / missing styles | `base` is wrong, or `.nojekyll` is missing | Keep `base: '/'` for a user site; keep `public/.nojekyll` |

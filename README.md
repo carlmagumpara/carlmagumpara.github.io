@@ -20,8 +20,9 @@ Visitor on carlmagumpara.github.io
         └─ WebSocket /api/cursor ─────► Vercel function (cursors / presence / hearts)
 ```
 
-The floating visitor widget lives on every public page; `/chat` is the owner-only
-login and inbox. Both use the `/api/chat` Vercel function. See
+The floating visitor widget lives on every public page. `/dashboard` (site
+analytics) and `/dashboard/chat` (chat inbox) are private and share the owner
+login. Both use the `/api/chat` and `/api/analytics` Vercel functions. See
 `_docs/chat-system.md` for the full setup, API and security model.
 
 - GitHub Pages: <https://carlmagumpara.github.io/>
@@ -48,8 +49,8 @@ changes needed.
 | `profile.github`, `.linkedin`, `.facebook`, `.discord` | Social icon links (use full URLs, e.g. `https://github.com/<user>`) |
 | `githubUsername` | Contribution chart, social image URL, and the build-time GitHub fetch in `lib/github.mjs` |
 | `technology[]` | "Stack & Tools" card: each group has a `title` and an `items` array of tool names |
-| `workExperience[]` | `/work-experience` page: `company`, `location`, `role`, `period`, and `bullets[]` |
-| `projects[]` | `/projects` page: `name`, `href`, `description`, `tags[]`, `images[]`, and optional extra `links[]` (`label`, `href`) |
+| `workExperience[]` | Landing page Work Experience card: `company`, `location`, `role`, `period`, and `bullets[]` |
+| `projects[]` | Landing page Projects card: `name`, `href`, `description`, `tags[]`, `images[]`, and optional extra `links[]` (`label`, `href`) |
 
 ### How to add information
 
@@ -130,13 +131,15 @@ endpoints must stay deployed on Vercel:
 | `/api/cursor` | `api/cursor.mjs` | WebSocket hub for live cursors, visitor count, and sent hearts |
 | `/api/visitors` | `api/visitors.mjs` | Unique visitor counter (total + today) |
 | `/api/hearts` | `api/hearts.mjs` | Unique heart counter (one per visitor), backed by Upstash Redis |
-| `/api/analytics` | `api/analytics.mjs` | Page-view/click events and aggregates for `/analytics` |
+| `/api/analytics` | `api/analytics.mjs` | Page-view/click events and aggregates for `/dashboard` |
 | `/api/chat/*`, `/api/chat/socket` | `api/chat/socket.mjs` | Chat REST API + Socket.IO (messages, sessions, presence) |
 
-The `/analytics` page shows total views, daily views, top pages, most-clicked
-elements, and a viewport heat map. It uses the same Upstash Redis credentials as
-the visitor counter — no new secrets are needed. See `_docs/analytics.md` for
-the key layout and tracking details.
+The `/dashboard` page shows total views, daily views, top pages, most-clicked
+elements, and a viewport heat map. It is private and shares the chat admin login
+via `components/AdminGate.tsx`; the owner-only chat inbox lives at
+`/dashboard/chat`. Both use the same Upstash Redis credentials as the visitor
+counter — no new secrets are needed. See `_docs/analytics.md` for the key layout
+and tracking details.
 
 `vercel.json` still governs this deployment:
 
@@ -384,7 +387,9 @@ runtime routing is working as intended.
 | `lib/chat-auth.mjs`, `lib/chat-store.mjs` | Sessions, CSRF, rate limits, Upstash persistence |
 | `lib/chat-config.js`, `lib/chat-client.js`, `lib/cn.js` | Browser chat config, API/socket client, `twMerge` helper |
 | `components/ChatWidget.jsx`, `components/ChatAdmin.jsx` | Visitor widget and private inbox/login |
-| `pages/chat/+Page.jsx` | Prerendered `/chat` route |
+| `components/AdminGate.tsx` | Login gate shared by private dashboard pages |
+| `pages/dashboard/+Page.tsx` | Prerendered `/dashboard` route (site analytics) |
+| `pages/dashboard/chat/+Page.tsx` | Prerendered `/dashboard/chat` route (owner inbox) |
 | `tests/chat*.test.mjs` | Auth/store unit tests and HTTP + Socket.IO integration test |
 
 Related notes: `_docs/GITHUB_PAGES_SETUP.md` (implementation notes),

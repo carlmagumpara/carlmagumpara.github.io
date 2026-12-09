@@ -12,10 +12,7 @@ const REFRESH_MS = 120_000
 
 const PAGE_LABELS: Record<string, string> = {
   '/': 'Home',
-  '/projects': 'Projects',
-  '/work-experience': 'Work experience',
-  '/get-in-touch': 'Get in touch',
-  '/analytics': 'Analytics'
+  '/get-in-touch': 'Get in touch'
 }
 
 function StatCard({ label, value, hint }: { label: string; value: number; hint?: string }) {

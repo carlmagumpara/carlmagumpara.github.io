@@ -90,7 +90,7 @@ function onClick(event: MouseEvent) {
   if (event.button !== 0) return
   const path = normalizeAnalyticsPath(window.location.pathname)
   // The dashboard must not measure its own filters as site engagement.
-  if (!path || path === '/analytics') return
+  if (!path || path === '/dashboard') return
   if (event.target instanceof Element && event.target.closest('[data-analytics-ignore]')) return
 
   const now = Date.now()

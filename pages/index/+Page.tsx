@@ -1,5 +1,6 @@
 import { Badges, Card, Eyebrow, GroupLabel } from '../../components/Card'
 import { CopyEmail } from '../../components/CopyEmail'
+import { ProjectShowcase } from '../../components/ProjectShowcase'
 import { FaCommentDots, FaDiscord, FaFacebookF, FaGlobe, FaGithub, FaLinkedin, FaNpm, FaPhone } from 'react-icons/fa'
 import { GitHubFollowers } from '../../components/GitHubFollowers'
 import { LocalTime } from '../../components/LocalTime'
@@ -13,7 +14,7 @@ import config from '../../config.json'
 
 export { Page }
 
-const { profile, technology, githubUsername } = config
+const { profile, technology, githubUsername, workExperience, projects } = config
 
 function Page() {
   // Defer the third-party contribution charts until the splash is gone.
@@ -47,10 +48,6 @@ function Page() {
 
                 <div className="text-muted mt-3 space-y-3 text-sm">
                   <p>{profile.bio}</p>
-                  <nav aria-label="Jump to section" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-                    <a href="/work-experience" className="link-brand">Work Experience →</a>
-                    <a href="/projects" className="link-brand">Projects →</a>
-                  </nav>
                 </div>
 
               </div>
@@ -122,6 +119,32 @@ function Page() {
                 </Card>
               </div>
 
+              <Card className="sm:col-span-2" id="work-experience">
+                <Eyebrow>Work Experience</Eyebrow>
+                <ul className="mt-3 flex flex-col gap-6">
+                  {workExperience.map((job) => (
+                    <li key={job.company}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                        <h3 className="text-sm font-semibold">{job.role}</h3>
+                        <span className="text-faint text-xs">{job.period}</span>
+                      </div>
+                      <p className="text-muted mt-1 text-xs">
+                        {job.company} · {job.location}
+                      </p>
+                      <ul className="text-muted mt-2 list-disc space-y-1 pl-5 text-sm">
+                        {job.bullets.map((bullet) => (
+                          <li key={bullet}>{bullet}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+
+              <Card className="sm:col-span-2" id="projects">
+                <ProjectShowcase projects={projects} />
+              </Card>
+
               <Card className="sm:col-span-2">
                 <div className="flex justify-between items-center">
                   <Eyebrow>GitHub</Eyebrow>
@@ -161,7 +184,6 @@ function Page() {
                 initialStatus={{ ...lastPlayed, playing: false }}
                 endpoint={apiUrl('/api/spotify')}
               />
-
             </div>
           </div>
 

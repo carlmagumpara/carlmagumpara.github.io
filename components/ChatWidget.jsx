@@ -25,12 +25,12 @@ function formatTime(timestamp) {
 
 /**
  * Visitor-facing chat. Mounted once in the global layout, so it is available on
- * every public page without ever navigating to the private /chat dashboard.
+ * every public page without ever navigating to the private /dashboard.
  */
 export function ChatWidget() {
   const pageContext = usePageContext()
   const pathname = pageContext?.urlPathname || ''
-  const hidden = pathname === '/chat' || pathname.startsWith('/chat/')
+  const hidden = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
 
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')

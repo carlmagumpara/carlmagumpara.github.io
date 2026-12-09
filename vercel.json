@@ -11,7 +11,17 @@
   ],
   "redirects": [
     {
-      "source": "/:path((?!api/|chat|assets/).*)",
+      "source": "/chat",
+      "destination": "/dashboard/chat",
+      "permanent": true
+    },
+    {
+      "source": "/analytics",
+      "destination": "/dashboard",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api/|dashboard|assets/).*)",
       "has": [
         { "type": "host", "value": ".*\\.vercel\\.app$" }
       ],

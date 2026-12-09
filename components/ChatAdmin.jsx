@@ -22,7 +22,7 @@ function formatConversationTime(timestamp) {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
-export function ChatAdmin() {
+export function ChatAdmin({ embedded = false } = {}) {
   const [phase, setPhase] = useState('checking')
   const [credentials, setCredentials] = useState({ username: '', password: '' })
   const [session, setSession] = useState(null)
@@ -438,16 +438,30 @@ export function ChatAdmin() {
   const otherOrigin = typeof window !== 'undefined' && adminOrigin && window.location.origin !== adminOrigin
 
   if (phase === 'checking') {
+    const Root = embedded ? 'div' : 'main'
     return (
-      <main className="mx-auto flex min-h-screen max-w-5xl items-center justify-center px-6">
+      <Root
+        className={
+          embedded
+            ? 'py-16 text-center'
+            : 'mx-auto flex min-h-screen max-w-5xl items-center justify-center px-6'
+        }
+      >
         <p className="text-muted text-sm">Checking your session…</p>
-      </main>
+      </Root>
     )
   }
 
   if (phase === 'login' || !session) {
+    const Root = embedded ? 'div' : 'main'
     return (
-      <main className="mx-auto flex min-h-screen max-w-5xl items-center justify-center px-6 py-16">
+      <Root
+        className={
+          embedded
+            ? 'flex justify-center'
+            : 'mx-auto flex min-h-screen max-w-5xl items-center justify-center px-6 py-16'
+        }
+      >
         <section className="card w-full max-w-md px-6 py-8 sm:px-8">
           <h1 className="text-2xl font-bold">Private chat</h1>
           <p className="text-muted mt-2 text-sm">Sign in to open the owner inbox.</p>
@@ -497,12 +511,20 @@ export function ChatAdmin() {
             </p>
           )}
         </section>
-      </main>
+      </Root>
     )
   }
 
+  const Root = embedded ? 'div' : 'main'
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-4 py-8 sm:px-6">
+    <Root
+      className={
+        embedded
+          ? 'flex flex-col'
+          : 'mx-auto flex min-h-screen max-w-6xl flex-col px-4 py-8 sm:px-6'
+      }
+    >
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Chat inbox</h1>
@@ -690,6 +712,6 @@ export function ChatAdmin() {
           )}
         </section>
       </div>
-    </main>
+    </Root>
   )
 }

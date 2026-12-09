@@ -7,7 +7,7 @@ export const HISTORY_DAYS = 30
 export const DETAIL_DAYS = 14
 
 /** Only these routes are tracked; anything else (404s, assets) is ignored. */
-export const TRACKED_PATHS = ['/', '/projects', '/work-experience', '/get-in-touch', '/analytics'] as const
+export const TRACKED_PATHS = ['/', '/get-in-touch'] as const
 
 /** Traffic sources that can be attributed from a landing URL. */
 export type TrafficSource = 'facebook'
