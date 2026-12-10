@@ -3,7 +3,7 @@ import { InkLogo } from './InkLogo'
 
 // Total time the splash stays on screen (ms) and the length of its exit fade.
 const LOAD_DURATION = 3000
-const EXIT_DURATION = 450
+const EXIT_DURATION = 700
 
 type LoaderProps = {
   /** Called once the splash is fully gone, so on-screen animations can start. */

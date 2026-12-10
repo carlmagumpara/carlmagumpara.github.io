@@ -395,7 +395,6 @@ h1, h2, h3, h4, h5, h6 {
   place-items: center;
   overflow: hidden;
   background-color: var(--page-bg);
-  transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
 /* Soft ambient glow that breathes behind the spinner. */
@@ -411,24 +410,96 @@ h1, h2, h3, h4, h5, h6 {
   animation: loader-glow 2.4s ease-in-out infinite;
 }
 
+/* Exit: a Netflix-style camera push — the splash rushes toward the viewer
+   while a brand-tinted bloom flares, then the page is revealed. */
 .loader-overlay[data-leaving='true'] {
-  opacity: 0;
-  visibility: hidden;
   pointer-events: none;
+  animation: loader-out 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Light flare that blooms behind the logo as the camera pushes in. */
+.loader-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in oklab, var(--brand-start) 30%, transparent),
+    transparent 45%
+  );
+}
+.loader-overlay[data-leaving='true']::after {
+  animation: loader-flash 0.7s linear forwards;
 }
 
 .loader-content {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.25rem;
-  transition: transform 0.45s ease, filter 0.45s ease;
 }
 
-.loader-overlay[data-leaving='true'] .loader-content {
-  transform: scale(0.94);
-  filter: blur(6px);
+/* Only the logo zooms; the readout fades out ahead of it. */
+.loader-overlay[data-leaving='true'] .loader-visual {
+  animation: loader-zoom 0.7s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+.loader-overlay[data-leaving='true'] .loader-percent,
+.loader-overlay[data-leaving='true'] .loader-track,
+.loader-overlay[data-leaving='true'] .loader-label {
+  animation: loader-readout-out 0.3s ease forwards;
+}
+
+@keyframes loader-out {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes loader-zoom {
+  0% {
+    transform: scale(1);
+    filter: blur(0);
+  }
+  40% {
+    filter: blur(0);
+  }
+  to {
+    transform: scale(4);
+    filter: blur(10px);
+  }
+}
+
+@keyframes loader-readout-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes loader-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+    animation-timing-function: ease-in;
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.1);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
 }
 .loader-visual {
   display: grid;
@@ -827,6 +898,17 @@ html.card-intro-active .cursor-overlay {
   .loader-fill,
   .remote-cursor {
     transition-duration: 0.01ms;
+  }
+  .loader-overlay[data-leaving='true'] {
+    animation-duration: 0.01ms;
+  }
+  .loader-overlay[data-leaving='true']::before,
+  .loader-overlay[data-leaving='true']::after,
+  .loader-overlay[data-leaving='true'] .loader-visual,
+  .loader-overlay[data-leaving='true'] .loader-percent,
+  .loader-overlay[data-leaving='true'] .loader-track,
+  .loader-overlay[data-leaving='true'] .loader-label {
+    animation-duration: 0.01ms;
   }
   .neon-cursor,
   .card-intro-cursor {
