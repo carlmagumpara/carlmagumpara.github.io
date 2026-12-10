@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { InkLogo } from './InkLogo'
 
 // Total time the splash stays on screen (ms) and the length of its exit fade.
 const LOAD_DURATION = 3000
@@ -71,12 +72,7 @@ export function Loader({ onDone }: LoaderProps) {
     >
       <div className="loader-content">
         <div className="loader-visual">
-          <div className="loader-orbit" aria-hidden="true" />
-          <div className="loader-ring" aria-hidden="true">
-            <div className="loader-ring-inner">
-              <img src="/avatar.jpg" alt="" className="loader-avatar" />
-            </div>
-          </div>
+          <InkLogo className="loader-mark" />
         </div>
 
         <p className="loader-percent brand-text">
