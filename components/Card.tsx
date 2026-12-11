@@ -10,7 +10,7 @@ export function Card({
   id?: string
 }) {
   return (
-    <section id={id} className={`card flex flex-col justify-center px-6 py-4 ${className}`}>
+    <section id={id} className={`card flex flex-col justify-center px-4 py-3 ${className}`}>
       {children}
     </section>
   )

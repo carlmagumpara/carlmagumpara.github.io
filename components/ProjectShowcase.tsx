@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
+import { useEffect, useRef, useState } from 'react'
 import { Badges } from './Card'
 import { ProjectCarousel } from './ProjectCarousel'
 
@@ -14,12 +13,100 @@ type Project = {
   links?: ProjectLink[]
 }
 
-/** Shows one project at a time with prev/next controls and dots. */
-export function ProjectShowcase({ projects }: { projects: Project[] }) {
-  const [index, setIndex] = useState(0)
-  const count = projects.length
+const MAX_LINES = 3
+const READ_MORE = 'Read more'
 
-  if (count === 0) {
+/**
+ * Description trimmed to three lines with an inline "Read more" that sits at
+ * the end of the third line. The cut point is measured by word count so the
+ * link stays part of the paragraph instead of floating over the text.
+ */
+function ProjectDescription({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const [preview, setPreview] = useState<string | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const mirrorRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    const container = containerRef.current
+    const mirror = mirrorRef.current
+    if (!container || !mirror) return
+
+    const measure = () => {
+      const styles = window.getComputedStyle(mirror)
+      const lineHeight = Number.parseFloat(styles.lineHeight)
+      if (!mirror.clientWidth || !lineHeight) return
+
+      const maxHeight = lineHeight * MAX_LINES
+      const words = text.split(/\s+/).filter(Boolean)
+      if (words.length === 0) return
+
+      const fits = (count: number) => {
+        mirror.textContent = `${words.slice(0, count).join(' ')}… ${READ_MORE}`
+        return mirror.scrollHeight <= maxHeight
+      }
+
+      if (fits(words.length)) {
+        mirror.textContent = text
+        setPreview(null)
+        return
+      }
+
+      let low = 0
+      let high = words.length
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2)
+        if (fits(mid)) low = mid
+        else high = mid - 1
+      }
+
+      mirror.textContent = text
+      setPreview(words.slice(0, low).join(' '))
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [text])
+
+  return (
+    <div ref={containerRef} className="relative mt-1">
+      <p ref={mirrorRef} aria-hidden className="text-muted invisible absolute inset-x-0 top-0 text-sm">
+        {text}
+      </p>
+      {expanded || preview === null ? (
+        <p className={`text-muted text-sm ${expanded ? '' : 'line-clamp-3'}`}>{text}</p>
+      ) : (
+        <p className="text-muted text-sm">
+          {preview}…{' '}
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-expanded={false}
+            className="text-brand-start cursor-pointer font-semibold hover:underline"
+          >
+            {READ_MORE}
+          </button>
+        </p>
+      )}
+      {expanded && (
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          aria-expanded
+          className="link-brand mt-1 w-fit text-xs font-semibold"
+        >
+          Show less
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Shows every project in a two-column grid. */
+export function ProjectShowcase({ projects }: { projects: Project[] }) {
+  if (projects.length === 0) {
     return (
       <>
         <h2 className="label-eyebrow text-label mb-4 text-xs">Projects</h2>
@@ -28,81 +115,47 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
     )
   }
 
-  const project = projects[index]
-
-  function goTo(next: number) {
-    setIndex((next + count) % count)
-  }
-
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="label-eyebrow text-label text-xs">Projects</h2>
-        {count > 1 && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => goTo(index - 1)}
-              aria-label="Previous project"
-              className="bg-base-200 hover:bg-base-200/70 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors"
-            >
-              <FiChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="text-faint min-w-10 text-center text-xs tabular-nums">
-              {index + 1} / {count}
-            </span>
-            <button
-              type="button"
-              onClick={() => goTo(index + 1)}
-              aria-label="Next project"
-              className="bg-base-200 hover:bg-base-200/70 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors"
-            >
-              <FiChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-      </div>
+      <h2 className="label-eyebrow text-label mb-4 text-xs">Projects</h2>
 
-      <div aria-live="polite" aria-atomic="true">
-        <article className="flex flex-col rounded-xl border border-base-200 p-4">
-          <h3 className="text-base font-semibold">
-            <a href={project.href} target="_blank" rel="noreferrer" className="link-brand">
-              {project.name} →
-            </a>
-          </h3>
-          <p className="text-muted mt-1 text-sm">{project.description}</p>
-          {project.links && project.links.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {project.links.map((link) => (
-                <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="link-brand">
-                  {link.label} ↗
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {projects.map((project) => (
+          <article key={project.name} className="flex flex-col rounded-xl py-3">
+            <h3 className="text-base font-semibold">
+              <a
+                href={project.href}
+                target="_blank"
+                rel="noreferrer"
+                title={project.name}
+                className="link-brand block truncate"
+              >
+                {project.name} →
+              </a>
+            </h3>
+            <ProjectDescription text={project.description} />
+            <ProjectCarousel
+              key={project.name}
+              images={project.images}
+              name={project.name}
+              overlay={project.links?.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white transition hover:bg-black/80"
+                >
+                  {link.label}
                 </a>
               ))}
-            </div>
-          )}
-          <ProjectCarousel key={project.name} images={project.images} name={project.name} />
-          <div className="mt-auto pt-3">
-            <Badges items={project.tags} />
-          </div>
-        </article>
-      </div>
-
-      {count > 1 && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {projects.map((item, position) => (
-            <button
-              key={item.name}
-              type="button"
-              onClick={() => goTo(position)}
-              aria-label={`Show ${item.name}`}
-              aria-current={position === index}
-              className={`h-2 cursor-pointer rounded-full transition-all ${
-                position === index ? 'bg-brand-start w-5' : 'bg-base-content/25 w-2 hover:bg-base-content/50'
-              }`}
             />
-          ))}
-        </div>
-      )}
+            <div className="mt-auto pt-3">
+              <Badges items={project.tags} />
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   )
 }

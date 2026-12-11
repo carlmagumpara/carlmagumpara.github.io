@@ -1,18 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 
-// Elements that make the cursor bloom into its "active" state.
-const INTERACTIVE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input[type="button"]',
-  'input[type="submit"]',
-  'select',
-  'summary',
-  '[role="button"]',
-  '[role="link"]',
-  '[data-neon-hover]'
-].join(', ')
-
 // Over text fields the native I-beam is restored and the neon layer steps aside.
 const TEXT_SELECTOR = [
   'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"])',
@@ -20,15 +7,14 @@ const TEXT_SELECTOR = [
   '[contenteditable="true"]'
 ].join(', ')
 
-const isInteractive = (node) => node instanceof Element && Boolean(node.closest(INTERACTIVE_SELECTOR))
 const isTextEntry = (node) => node instanceof Element && Boolean(node.closest(TEXT_SELECTOR))
 
 /**
- * A glowing neon cursor with a fading trail and click ripples.
+ * A glowing neon cursor with a fading trail.
  *
  * Positions are written straight to the DOM inside one requestAnimationFrame
- * loop — React state is only used for the rare hover/visibility toggles, never
- * for pointer movement. The layer is pointer-events: none, so clicks and text
+ * loop — React state is only used for the rare visibility toggles, never for
+ * pointer movement. The layer is pointer-events: none, so clicks and text
  * selection behave normally. It only mounts for fine pointers and is disabled
  * when the visitor prefers reduced motion.
  */
@@ -42,10 +28,8 @@ export default function NeonCursor({
   const coreRef = useRef(null)
   const haloRef = useRef(null)
   const dotsRef = useRef([])
-  const ringsRef = useRef(null)
   const [enabled, setEnabled] = useState(false)
   const [visible, setVisible] = useState(false)
-  const [hover, setHover] = useState(false)
   const [textMode, setTextMode] = useState(false)
 
   // Enable only for a real mouse and when motion is welcome. Preference
@@ -69,9 +53,8 @@ export default function NeonCursor({
 
     const core = coreRef.current
     const halo = haloRef.current
-    const rings = ringsRef.current
     const dots = dotsRef.current.filter(Boolean)
-    if (!core || !halo || !rings) return undefined
+    if (!core || !halo) return undefined
 
     // Hide the native arrow while the effect runs; text fields opt back in.
     document.documentElement.classList.add('neon-cursor-active')
@@ -136,28 +119,11 @@ export default function NeonCursor({
 
     const onPointerOver = (event) => {
       if (event.pointerType && event.pointerType !== 'mouse') return
-      setHover(isInteractive(event.target))
       setTextMode(isTextEntry(event.target))
     }
     const onPointerOut = (event) => {
       if (event.pointerType && event.pointerType !== 'mouse') return
-      setHover(isInteractive(event.relatedTarget))
       setTextMode(isTextEntry(event.relatedTarget))
-    }
-
-    const onPointerDown = (event) => {
-      if (event.pointerType && event.pointerType !== 'mouse') return
-
-      // A DOM ring per click keeps the animation off React's render path.
-      const ring = document.createElement('span')
-      ring.className = 'neon-cursor__ring'
-      ring.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0) translate(-50%, -50%)`
-      ring.addEventListener('animationend', () => ring.remove(), { once: true })
-      rings.appendChild(ring)
-
-      core.classList.remove('neon-cursor__core--pulse')
-      void core.offsetWidth // restart the animation on rapid clicks
-      core.classList.add('neon-cursor__core--pulse')
     }
 
     const onPointerAway = () => {
@@ -170,7 +136,6 @@ export default function NeonCursor({
     }
 
     window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('pointerdown', onPointerDown, { passive: true })
     window.addEventListener('blur', onPointerAway)
     document.addEventListener('pointerover', onPointerOver, { passive: true })
     document.addEventListener('pointerout', onPointerOut, { passive: true })
@@ -180,14 +145,12 @@ export default function NeonCursor({
     return () => {
       document.documentElement.classList.remove('neon-cursor-active')
       window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('blur', onPointerAway)
       document.removeEventListener('pointerover', onPointerOver)
       document.removeEventListener('pointerout', onPointerOut)
       document.removeEventListener('pointerleave', onPointerAway)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       stop()
-      rings.replaceChildren()
     }
   }, [enabled, trailCount, followEase, trailEase])
 
@@ -198,7 +161,6 @@ export default function NeonCursor({
       className={`neon-cursor pointer-events-none fixed inset-0 overflow-hidden ${className}`}
       style={style}
       data-visible={visible}
-      data-hover={hover}
       data-text={textMode}
       aria-hidden='true'
     >
@@ -216,7 +178,6 @@ export default function NeonCursor({
       </div>
       <span ref={haloRef} className='neon-cursor__halo' />
       <span ref={coreRef} className='neon-cursor__core' />
-      <div ref={ringsRef} className='neon-cursor__rings' />
     </div>
   )
 }

@@ -1,8 +1,16 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 
 /** Shows one project screenshot at a time with prev/next controls and dots. */
-export function ProjectCarousel({ images, name }: { images: string[]; name: string }) {
+export function ProjectCarousel({
+  images,
+  name,
+  overlay
+}: {
+  images: string[]
+  name: string
+  overlay?: ReactNode
+}) {
   const [index, setIndex] = useState(0)
   const count = images.length
 
@@ -20,8 +28,11 @@ export function ProjectCarousel({ images, name }: { images: string[]; name: stri
           src={images[index]}
           alt={`${name} screenshot ${index + 1} of ${count}`}
           loading="lazy"
-          className="h-56 w-full object-contain md:h-64"
+          className="h-auto w-full"
         />
+        {overlay && (
+          <div className="absolute bottom-2 left-2 z-10 flex flex-wrap gap-1.5">{overlay}</div>
+        )}
         {count > 1 && (
           <>
             <button

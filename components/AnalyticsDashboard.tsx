@@ -112,7 +112,7 @@ export function AnalyticsDashboard() {
 
   return (
     <div className="space-y-4" data-analytics-ignore>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         <StatCard
           label="Total views"
           value={stats.totals.views}
@@ -156,7 +156,7 @@ export function AnalyticsDashboard() {
         <ViewsChart daily={daily} />
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Card className="min-w-0">
           <p className="label-eyebrow text-label text-xs">Top pages</p>
           <p className="text-muted mt-1 mb-4 text-xs">Where the views happened.</p>

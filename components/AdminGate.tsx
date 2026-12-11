@@ -94,7 +94,7 @@ export function AdminGate({
   if (phase === 'login') {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 py-16">
-        <section className="card w-full max-w-md px-6 py-8 sm:px-8">
+        <section className="card w-full max-w-md px-4 py-6 sm:px-6">
           <p className="label-eyebrow text-label text-[11px]">Admin console</p>
           <h1 className="mt-2 text-2xl font-bold">Sign in</h1>
           <p className="text-muted mt-2 text-sm">This dashboard is private. Sign in with the owner account.</p>

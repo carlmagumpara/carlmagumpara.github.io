@@ -130,7 +130,7 @@ export function LastPlayedBanner() {
         href={status.url}
         target="_blank"
         rel="noreferrer"
-        className="group relative flex items-center gap-4 overflow-hidden p-4 sm:p-5"
+        className="group relative flex items-center gap-4 overflow-hidden p-3 sm:p-4"
         aria-label={`${status.playing ? 'Now playing' : 'Last played'} on Spotify: ${status.track} by ${status.artist}${
           progress ? `, ${formatTime(progress.current)} of ${formatTime(progress.duration)}` : ''
         }${upNext?.track ? `, up next: ${upNext.track} by ${upNext.artist}` : ''}`}

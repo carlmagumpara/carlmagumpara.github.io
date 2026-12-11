@@ -24,11 +24,11 @@ function Page() {
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-6 md:px-0">
       
       <main className="flex grow flex-col">
-        <div className="grid w-full grid-cols-1 items-start gap-4 py-8 lg:grid-cols-3">
-          <div className="contents lg:col-span-2 lg:flex lg:flex-col lg:gap-4">
+        <div className="grid w-full grid-cols-1 items-start gap-3 py-8 lg:grid-cols-3">
+          <div className="contents lg:col-span-2 lg:flex lg:flex-col lg:gap-3">
             <Card className="order-1">
               <div className="flow-root">
-                <div className="relative mx-auto mb-4 w-60 sm:float-right sm:mb-2 sm:ml-6 sm:w-44 sm:[shape-margin:1rem] sm:[shape-outside:circle(50%)]">
+                <div className="relative mx-auto mb-4 w-36 sm:float-right sm:mb-2 sm:ml-6 sm:w-32 sm:[shape-margin:1rem] sm:[shape-outside:circle(50%)]">
                   <img
                     src="/avatar.jpg"
                     alt={`${profile.name} avatar`}
@@ -53,15 +53,15 @@ function Page() {
                     download
                     className="link-brand inline-flex items-center gap-2 font-semibold"
                   >
-                    <FaDownload aria-hidden="true" /> Download resume
+                    <FaDownload aria-hidden="true" /> Resume
                   </a>
                 </div>
 
               </div>
             </Card>
 
-            <div className="order-3 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-4">
+            <div className="order-3 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-3">
                 <Card className="h-full">
                   <Eyebrow>Currently</Eyebrow>
                   <p className="text-muted text-sm font-medium">Available for freelance &amp; projects</p>
@@ -72,7 +72,7 @@ function Page() {
                 </Card>
               </div>
 
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
                 <Card className="h-full">
                   <Eyebrow>Get in touch</Eyebrow>
                   <ul className="flex flex-col gap-2 text-sm">
@@ -194,11 +194,11 @@ function Page() {
             </div>
           </div>
 
-          <div className="contents lg:flex lg:flex-col lg:gap-4">
+          <div className="contents lg:flex lg:flex-col lg:gap-3">
             <Card className="order-2" id="technology">
               <Eyebrow>Stack &amp; Tools</Eyebrow>
               <p className="text-muted mb-4 text-xs">32+ tools used across backend, frontend, mobile, and database work.</p>
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
                 {technology.map((group) => (
                   <div key={group.title}>
                     <GroupLabel>{group.title}</GroupLabel>
