@@ -2,6 +2,11 @@
   "profile": {
     "name": "Carl Anthony Magumpara",
     "firstName": "Carl",
+    "roles": [
+      "A Full Stack Engineer",
+      "A Mobile Developer",
+      "A React Native Developer"
+    ],
     "title": "Software Engineer",
     "bio": "Based in the Philippines, I am a full-stack software engineer specializing in Laravel, React, and React Native. I design and build reliable APIs, well-structured data models, and polished interfaces—delivering maintainable web and mobile products from concept to production.",
     "email": "magumparacarlanthony@gmail.com",

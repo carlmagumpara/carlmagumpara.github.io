@@ -221,6 +221,24 @@ h1, h2, h3, h4, h5, h6 {
 .link-brand { color: var(--brand-start); width: fit-content; }
 .link-brand:hover { text-decoration: underline; }
 
+/* Hero greeting typewriter caret. */
+.hero-caret {
+  display: inline-block;
+  width: 0.08em;
+  min-width: 2px;
+  height: 1em;
+  margin-left: 0.12em;
+  border-radius: 9999px;
+  background-color: var(--brand-start);
+  vertical-align: -0.12em;
+  animation: hero-caret-blink 1.1s step-end infinite;
+}
+@keyframes hero-caret-blink {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
 /* Floating status bubble attached to the profile avatar. */
 .avatar-status {
   position: absolute;
@@ -857,6 +875,7 @@ html.card-intro-active .cursor-overlay {
   }
   .avatar-status,
   .avatar-status::before,
+  .hero-caret,
   .loader-overlay::before,
   .loader-fill::after,
   .floating-heart,

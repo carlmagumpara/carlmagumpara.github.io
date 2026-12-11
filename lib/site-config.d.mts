@@ -2,6 +2,7 @@ export type SiteConfig = {
   profile: {
     name: string
     firstName: string
+    roles?: string[]
     title: string
     bio: string
     email: string

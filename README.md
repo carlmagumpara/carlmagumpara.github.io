@@ -42,6 +42,7 @@ changes needed.
 | --- | --- |
 | `profile.name` | Homepage intro + avatar alt text, footer, browser tab title |
 | `profile.firstName` | "Hi, I'm ___" greeting on the homepage |
+| `profile.roles` | Rotating typing-effect roles under the homepage greeting (optional; falls back to `profile.title`) |
 | `profile.title` | Label under the avatar and the suffix of the browser tab title |
 | `profile.bio` | Intro paragraph on the homepage |
 | `profile.email` | Copy-to-clipboard email and "Get in touch" mailto link |

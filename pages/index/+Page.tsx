@@ -3,6 +3,7 @@ import { CopyEmail } from '../../components/CopyEmail'
 import { ProjectShowcase } from '../../components/ProjectShowcase'
 import { FaCommentDots, FaDiscord, FaDownload, FaFacebookF, FaGlobe, FaGithub, FaLinkedin, FaNpm, FaPhone } from 'react-icons/fa'
 import { GitHubFollowers } from '../../components/GitHubFollowers'
+import { HeroTypewriter } from '../../components/HeroTypewriter'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
 import { VisitorStatsCard } from '../../components/VisitorStatsCard'
@@ -15,6 +16,7 @@ import config from '../../config.json'
 export { Page }
 
 const { profile, technology, githubUsername, workExperience, projects } = config
+const roles = profile.roles?.length ? profile.roles : [profile.title]
 
 function Page() {
   // Defer the third-party contribution charts until the splash is gone.
@@ -41,9 +43,13 @@ function Page() {
                   </span>
                 </div>
 
-                <p className="label-eyebrow text-faint text-xs">{profile.title}</p>
-                <h1 className="mt-1 text-center text-4xl sm:text-left md:text-3xl">
-                  Hi, I&apos;m <span className="brand-text font-bold">{profile.firstName}</span>
+                <h1 className="mt-1 flex flex-col items-center justify-center text-center sm:items-start sm:text-left">
+                  <span className="text-4xl md:text-3xl">
+                    Hi, I&apos;m <span className="brand-text font-bold">{profile.firstName}</span>.
+                  </span>
+                  <span className="brand-text mt-1 min-h-7 text-lg font-semibold sm:text-xl md:min-h-6 md:text-base">
+                    <HeroTypewriter lines={roles} />
+                  </span>
                 </h1>
 
                 <div className="text-muted mt-3 space-y-3 text-sm">
