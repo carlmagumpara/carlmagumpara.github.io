@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Badges } from './Card'
 import { ProjectCarousel } from './ProjectCarousel'
-
-type ProjectLink = { label: string; href: string }
-
-type Project = {
-  name: string
-  description: string
-  href: string
-  tags: string[]
-  images: string[]
-  links?: ProjectLink[]
-}
+import { ProjectModal, type Project } from './ProjectModal'
 
 const MAX_LINES = 3
 const READ_MORE = 'Read more'
@@ -104,8 +94,10 @@ function ProjectDescription({ text }: { text: string }) {
   )
 }
 
-/** Shows every project in a two-column grid. */
+/** Shows every project in a two-column grid. Clicking a screenshot opens the full details. */
 export function ProjectShowcase({ projects }: { projects: Project[] }) {
+  const [active, setActive] = useState<{ project: Project; index: number } | null>(null)
+
   if (projects.length === 0) {
     return (
       <>
@@ -138,6 +130,7 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
               key={project.name}
               images={project.images}
               name={project.name}
+              onImageClick={(index) => setActive({ project, index })}
               overlay={project.links?.map((link) => (
                 <a
                   key={link.href}
@@ -156,6 +149,14 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
           </article>
         ))}
       </div>
+
+      {active && (
+        <ProjectModal
+          project={active.project}
+          initialIndex={active.index}
+          onClose={() => setActive(null)}
+        />
+      )}
     </div>
   )
 }

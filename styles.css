@@ -829,9 +829,31 @@ html.card-intro-active .cursor-overlay {
   100% { opacity: 0; transform: translate3d(var(--heart-drift, 0px), -170px, 0) scale(0.85); }
 }
 
+/* Project details dialog */
+.project-modal-backdrop {
+  animation: project-modal-fade 160ms ease-out;
+}
+.project-modal-panel {
+  animation: project-modal-rise 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes project-modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes project-modal-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .zoom-effect {
     display: none;
+  }
+  .project-modal-backdrop,
+  .project-modal-panel {
+    animation: none;
   }
   .avatar-status,
   .avatar-status::before,

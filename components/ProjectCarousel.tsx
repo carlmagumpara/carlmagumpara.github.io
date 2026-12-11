@@ -5,11 +5,13 @@ import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 export function ProjectCarousel({
   images,
   name,
-  overlay
+  overlay,
+  onImageClick
 }: {
   images: string[]
   name: string
   overlay?: ReactNode
+  onImageClick?: (index: number) => void
 }) {
   const [index, setIndex] = useState(0)
   const count = images.length
@@ -23,13 +25,31 @@ export function ProjectCarousel({
   return (
     <div className="mt-3">
       <div className="bg-base-200 relative overflow-hidden rounded-lg border border-base-200">
-        <img
-          key={images[index]}
-          src={images[index]}
-          alt={`${name} screenshot ${index + 1} of ${count}`}
-          loading="lazy"
-          className="h-auto w-full"
-        />
+        {onImageClick ? (
+          <button
+            type="button"
+            onClick={() => onImageClick(index)}
+            title={`Open ${name} screenshot in full view`}
+            aria-label={`Open ${name} screenshot ${index + 1} of ${count} in full view`}
+            className="block w-full cursor-zoom-in"
+          >
+            <img
+              key={images[index]}
+              src={images[index]}
+              alt={`${name} screenshot ${index + 1} of ${count}`}
+              loading="lazy"
+              className="h-auto w-full"
+            />
+          </button>
+        ) : (
+          <img
+            key={images[index]}
+            src={images[index]}
+            alt={`${name} screenshot ${index + 1} of ${count}`}
+            loading="lazy"
+            className="h-auto w-full"
+          />
+        )}
         {overlay && (
           <div className="absolute bottom-2 left-2 z-10 flex flex-wrap gap-1.5">{overlay}</div>
         )}
