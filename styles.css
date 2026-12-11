@@ -760,6 +760,13 @@ html.card-intro-active .cursor-overlay {
   pointer-events: none;
 }
 
+/* Other people's cursors are a mouse effect, so touch devices hide them. */
+@media (hover: none), (pointer: coarse) {
+  .cursor-overlay {
+    display: none;
+  }
+}
+
 .remote-cursor {
   position: absolute;
   top: 0;
