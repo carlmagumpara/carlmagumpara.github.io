@@ -5,6 +5,9 @@ dist/
 .DS_Store
 .env
 .env.local
+.dev.vars
+.wrangler/
+wrangler.toml.bak
 
 # Agent scratch folders
 _plans/

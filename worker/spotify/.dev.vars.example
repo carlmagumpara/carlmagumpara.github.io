@@ -1,0 +1,5 @@
+# Local-only secrets for `npm run spotify:worker`.
+# Copy to .dev.vars (gitignored) and fill from .env.local.
+SPOTIFY_CLIENT_ID=
+SPOTIFY_CLIENT_SECRET=
+SPOTIFY_REFRESH_TOKEN=

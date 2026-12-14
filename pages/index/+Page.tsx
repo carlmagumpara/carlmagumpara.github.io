@@ -7,7 +7,7 @@ import { HeroTypewriter } from '../../components/HeroTypewriter'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
 import { VisitorStatsCard } from '../../components/VisitorStatsCard'
-import { apiUrl } from '../../lib/api'
+import { spotifyUrl } from '../../lib/api'
 import lastPlayed from '../../data/last-played.json'
 import { SpotifyBanner } from 'spotify-now-playing-banner'
 import 'spotify-now-playing-banner/styles.css'
@@ -195,7 +195,7 @@ function Page() {
               <SpotifyBanner
                 className="w-full sm:col-span-2"
                 initialStatus={{ ...lastPlayed, playing: false }}
-                endpoint={apiUrl('/api/spotify')}
+                endpoint={spotifyUrl()}
               />
             </div>
           </div>

@@ -12,6 +12,17 @@ export function apiUrl(path: '/api/github' | '/api/spotify' | '/api/visitors' | 
   return path
 }
 
+/**
+ * Spotify status endpoint. Prefer the standalone Cloudflare Worker set via
+ * VITE_SPOTIFY_API_URL; otherwise fall back to the same origin, which is the
+ * `vite dev` plugin locally and the build-time snapshot on GitHub Pages.
+ */
+export function spotifyUrl(): string {
+  const configured = import.meta.env.VITE_SPOTIFY_API_URL
+  if (configured) return configured
+  return apiUrl('/api/spotify')
+}
+
 // Chat URLs live in a small JS helper so the same values are shared by the
 // visitor widget and the admin inbox. See lib/chat-config.js and .env.example.
 export { chatApiUrl, chatSocketOrigin, adminChatUrl } from './chat-config'
