@@ -11,8 +11,7 @@ import { ViewsChart } from './ViewsChart'
 const REFRESH_MS = 120_000
 
 const PAGE_LABELS: Record<string, string> = {
-  '/': 'Home',
-  '/get-in-touch': 'Get in touch'
+  '/': 'Home'
 }
 
 function StatCard({ label, value, hint }: { label: string; value: number; hint?: string }) {

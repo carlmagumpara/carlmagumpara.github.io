@@ -1,4 +1,5 @@
 import { Badges, Card, Eyebrow, GroupLabel } from '../../components/Card'
+import { ContactForm } from '../../components/ContactForm'
 import { CopyEmail } from '../../components/CopyEmail'
 import { ProjectShowcase } from '../../components/ProjectShowcase'
 import { FaCommentDots, FaDiscord, FaDownload, FaFacebookF, FaGlobe, FaGithub, FaLinkedin, FaNpm, FaPhone } from 'react-icons/fa'
@@ -68,70 +69,14 @@ function Page() {
             </Card>
 
             <div className="order-3 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-3">
-                <Card className="h-full">
-                  <Eyebrow>Currently</Eyebrow>
-                  <p className="text-muted text-sm font-medium">Available for freelance &amp; projects</p>
-                  <p className="text-muted mt-2 text-sm">
-                    I build and maintain full-stack systems—web, APIs, and mobile—focused on quality and long-term
-                    maintainability.
-                  </p>
-                </Card>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <Card className="h-full">
-                  <Eyebrow>Get in touch</Eyebrow>
-                  <ul className="flex flex-col gap-2 text-sm">
-                    <li>
-                      <CopyEmail email={profile.email} />
-                    </li>
-                    <li className="text-muted flex items-center gap-2">
-                      <FaPhone /> {profile.phone}
-                    </li>
-                  </ul>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <ul className="flex items-center gap-2 text-base">
-                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
-                        <a href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub">
-                          <FaGithub />
-                        </a>
-                      </li>
-                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
-                        <a href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                          <FaLinkedin />
-                        </a>
-                      </li>
-                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
-                        <a href={profile.facebook} target="_blank" rel="noreferrer" aria-label="Facebook">
-                          <FaFacebookF />
-                        </a>
-                      </li>
-                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
-                        <a href={profile.discord} target="_blank" rel="noreferrer" aria-label="Discord">
-                          <FaDiscord />
-                        </a>
-                      </li>
-                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
-                        <a href={profile.npm} target="_blank" rel="noreferrer" aria-label="npm">
-                          <FaNpm />
-                        </a>
-                      </li>
-                      <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
-                        <a href={profile.appbuildersph} target="_blank" rel="noreferrer" aria-label="App Builders PH">
-                          <FaGlobe />
-                        </a>
-                      </li>
-                    </ul>
-                    <a
-                      href="/get-in-touch"
-                      className="group inline-flex items-center gap-2 link-brand"
-                    >
-                      Send a Message →
-                    </a>
-                  </div>
-                </Card>
-              </div>
+              <Card className="sm:col-span-2">
+                <Eyebrow>Currently</Eyebrow>
+                <p className="text-muted text-sm font-medium">Available for freelance &amp; projects</p>
+                <p className="text-muted mt-2 text-sm">
+                  I build and maintain full-stack systems—web, APIs, and mobile—focused on quality and long-term
+                  maintainability.
+                </p>
+              </Card>
 
               <Card className="sm:col-span-2" id="projects">
                 <ProjectShowcase projects={projects} />
@@ -187,6 +132,69 @@ function Page() {
                 >
                   View profile →
                 </a>
+              </Card>
+
+              <Card className="sm:col-span-2" id="contact">
+                <Eyebrow>Get in touch</Eyebrow>
+                <p className="text-muted mt-1 text-sm">
+                  Have a project in mind or just want to say hi? Send a message and I&apos;ll get back to you.
+                </p>
+                <div className="mt-5 grid gap-6 md:grid-cols-[1.5fr_1fr] md:gap-8">
+                  <ContactForm />
+                  <aside className="md:border-base-200 md:border-l md:pl-8">
+                    <Eyebrow>Direct lines</Eyebrow>
+                    <ul className="flex flex-col gap-2 text-sm">
+                      <li>
+                        <CopyEmail email={profile.email} />
+                      </li>
+                      <li className="text-muted flex items-center gap-2">
+                        <FaPhone /> {profile.phone}
+                      </li>
+                    </ul>
+                    <div className="mt-6">
+                      <Eyebrow>Elsewhere</Eyebrow>
+                      <ul className="flex flex-wrap justify-start gap-4 text-xl">
+                        <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                          <a href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub">
+                            <FaGithub />
+                          </a>
+                        </li>
+                        <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                          <a href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                            <FaLinkedin />
+                          </a>
+                        </li>
+                        <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                          <a href={profile.facebook} target="_blank" rel="noreferrer" aria-label="Facebook">
+                            <FaFacebookF />
+                          </a>
+                        </li>
+                        <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                          <a href={profile.discord} target="_blank" rel="noreferrer" aria-label="Discord">
+                            <FaDiscord />
+                          </a>
+                        </li>
+                        <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                          <a href={profile.npm} target="_blank" rel="noreferrer" aria-label="npm">
+                            <FaNpm />
+                          </a>
+                        </li>
+                        <li className="transition-all ease-in-out hover:scale-110 hover:text-brand-start">
+                          <a href={profile.appbuildersph} target="_blank" rel="noreferrer" aria-label="App Builders PH">
+                            <FaGlobe />
+                          </a>
+                        </li>
+                      </ul>
+                    </div>
+                    <p className="text-muted mt-6 text-sm">
+                      Prefer email? Reach me directly at{' '}
+                      <a href={`mailto:${profile.email}`} className="link-brand font-semibold">
+                        {profile.email}
+                      </a>
+                      .
+                    </p>
+                  </aside>
+                </div>
               </Card>
 
               <LocalTime />

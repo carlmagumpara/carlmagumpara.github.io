@@ -46,7 +46,7 @@ changes needed.
 | `profile.roles` | Rotating typing-effect roles under the homepage greeting (optional; falls back to `profile.title`) |
 | `profile.title` | Label under the avatar and the suffix of the browser tab title |
 | `profile.bio` | Intro paragraph on the homepage |
-| `profile.email` | Copy-to-clipboard email and "Get in touch" mailto link |
+| `profile.email` | Copy-to-clipboard email and "Send a Message" mailto link |
 | `profile.phone` | Contact card on the homepage |
 | `profile.github`, `.linkedin`, `.facebook`, `.discord` | Social icon links (use full URLs, e.g. `https://github.com/<user>`) |
 | `githubUsername` | Contribution chart, social image URL, and the build-time GitHub fetch in `lib/github.mjs` |

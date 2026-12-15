@@ -152,9 +152,6 @@ export function ContactForm() {
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <div className="text-muted text-xs">
-          Available for full-stack web, API, and mobile development.
-        </div>
         <button className="btn-primary" type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Please wait...' : 'Send message'}
         </button>
