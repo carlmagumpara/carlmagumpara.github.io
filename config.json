@@ -123,7 +123,7 @@
     {
       "name": "TECHNOLOGY meets LEGAL PRACTICE",
       "description": "An interactive scrollytelling site for ELSA (E-Law Solutions App), a web application that helps lawyers and law offices manage their day-to-day activities.",
-      "href": "https://techmeetslegal.vercel.app",
+      "href": "https://techmeetslegal.magumparacarlanthony.workers.dev",
       "tags": ["Website", "Legal Tech"],
       "images": ["/projects/techmeetslegal.png"]
     },
@@ -202,7 +202,7 @@
     {
       "name": "Spotify Now Playing Banner",
       "description": "A reusable React component that shows what you're listening to on Spotify — track, artist, album art, live progress, and the next item in your queue. Drop it into any app with no dashboard or config required.",
-      "href": "https://spotify-now-playing-banner.vercel.app",
+      "href": "https://spotify-now-playing-banner.magumparacarlanthony.workers.dev",
       "tags": ["React", "Spotify", "Open Source"],
       "images": ["/projects/spotify-now-playing-banner.png"],
       "links": [
