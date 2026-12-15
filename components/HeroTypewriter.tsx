@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useLoaderDone } from './LoaderContext'
 
-const TYPE_MS = 65
-const DELETE_MS = 30
+const TYPE_MS = 30
+const DELETE_MS = 15
 const HOLD_MS = 1800
-const NEXT_DELAY_MS = 350
+const NEXT_DELAY_MS = 250
 
 type Phase = 'idle' | 'typing' | 'holding' | 'deleting'
 
