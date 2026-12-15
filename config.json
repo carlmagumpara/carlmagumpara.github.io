@@ -57,7 +57,7 @@
     },
     {
       "title": "DevOps & Deployment",
-      "items": ["Docker", "NGINX", "Ubuntu", "Vercel", "Render"]
+      "items": ["Docker", "NGINX", "Ubuntu", "Vercel", "Render", "Cloudflare"]
     },
     {
       "title": "Version Control & Project Management",
