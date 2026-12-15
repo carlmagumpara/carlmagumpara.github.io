@@ -6,7 +6,8 @@ import { GitHubFollowers } from '../../components/GitHubFollowers'
 import { HeroTypewriter } from '../../components/HeroTypewriter'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
-import { VisitorStatsCard } from '../../components/VisitorStatsCard'
+// Temporarily hidden: landing page visitor analytics card.
+// import { VisitorStatsCard } from '../../components/VisitorStatsCard'
 import { spotifyUrl } from '../../lib/api'
 import lastPlayed from '../../data/last-played.json'
 import { SpotifyBanner } from 'spotify-now-playing-banner'
@@ -190,7 +191,8 @@ function Page() {
 
               <LocalTime />
 
-              <VisitorStatsCard />
+              {/* Temporarily hidden: landing page visitor analytics card. */}
+              {/* <VisitorStatsCard /> */}
 
               <SpotifyBanner
                 className="w-full sm:col-span-2"

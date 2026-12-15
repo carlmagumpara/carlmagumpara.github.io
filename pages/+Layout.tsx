@@ -11,7 +11,8 @@ import { CardIntro } from '../components/CardIntro'
 import { LivePresenceProvider } from '../components/LivePresence'
 import { AnalyticsTracker } from '../components/AnalyticsTracker'
 import PhysicsPlayground from '../components/PhysicsPlayground'
-import { ChatWidget } from '../components/ChatWidget'
+// Temporarily hidden: floating chat.
+// import { ChatWidget } from '../components/ChatWidget'
 import '../styles.css'
 
 export { Layout }
@@ -35,7 +36,8 @@ function Layout({ children }: { children: React.ReactNode }) {
         <NeonCursor />
         <CardIntro />
         <FloatingHearts />
-        <ChatWidget />
+        {/* Temporarily hidden: floating chat. */}
+        {/* <ChatWidget /> */}
         {/*<PhysicsPlayground />*/}
         {/* Routed content fades on navigation; the fixed controls above stay put. */}
         <div className="page-content" data-page-content>
