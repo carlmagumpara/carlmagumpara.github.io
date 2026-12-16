@@ -1,0 +1,5 @@
+# Local-only secrets for `npm run github:worker`.
+# Copy to .dev.vars (gitignored) and fill if you need to override the defaults.
+GITHUB_USERNAME=carlmagumpara
+# Optional: raises the GitHub API rate limit from 60 to 5,000 requests/hour.
+GITHUB_TOKEN=

@@ -40,6 +40,8 @@ jobs:
           # Public endpoints on the Vercel deployment. Override either with a
           # repo variable if the Vercel project URL changes.
           VITE_VERCEL_API_ORIGIN: ${{ vars.VITE_VERCEL_API_ORIGIN || 'https://portfolio-v2-iota-jade.vercel.app' }}
+          # Cloudflare Worker serving the live GitHub follower count.
+          VITE_GITHUB_API_URL: ${{ vars.VITE_GITHUB_API_URL || 'https://portfolio-github.magumparacarlanthony.workers.dev' }}
           # Cloudflare Worker serving the live Spotify status. Unset falls back
           # to the build-time snapshot under /api/spotify.
           VITE_SPOTIFY_API_URL: ${{ vars.VITE_SPOTIFY_API_URL }}

@@ -8,6 +8,8 @@
     "spotify:worker": "wrangler dev --config worker/spotify/wrangler.toml",
     "spotify:worker:deploy": "wrangler deploy --config worker/spotify/wrangler.toml",
     "github": "node scripts/fetch-github.mjs",
+    "github:worker": "wrangler dev --config worker/github/wrangler.toml",
+    "github:worker:deploy": "wrangler deploy --config worker/github/wrangler.toml",
     "predev": "npm run github",
     "dev": "vike dev",
     "prebuild": "npm run github",

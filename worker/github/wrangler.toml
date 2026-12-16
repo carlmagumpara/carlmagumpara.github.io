@@ -1,0 +1,7 @@
+name = "portfolio-github"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+GITHUB_USERNAME = "carlmagumpara"

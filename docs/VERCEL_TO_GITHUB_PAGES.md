@@ -1,15 +1,16 @@
 # From Vercel to GitHub Pages — setup guide
 
 How this portfolio is deployed: the **static site** lives on GitHub Pages, while the
-**live APIs and WebSocket** stay on Vercel. GitHub Pages has no server runtime, so
-the browser talks to the Vercel deployment for anything dynamic.
+**live APIs and WebSocket** stay on Vercel (with GitHub and Spotify on Cloudflare
+Workers). GitHub Pages has no server runtime, so the browser talks to those
+deployments for anything dynamic.
 
 ```
 Visitor on carlmagumpara.github.io
         │
         ├─ HTML / CSS / JS / images ──► GitHub Pages (static, built by Actions)
         │
-        ├─ /api/github ───────────────► Vercel function (cross-origin fetch)
+        ├─ GitHub followers ──────────► Cloudflare Worker (GitHub API)
         ├─ /api/visitors, /api/analytics ► Vercel functions (Upstash-backed)
         ├─ Spotify status ────────────► Cloudflare Worker (spotify API)
         │
@@ -28,7 +29,6 @@ endpoints must stay deployed on Vercel:
 
 | Endpoint | File | Purpose |
 | --- | --- | --- |
-| `/api/github` | `api/github.mjs` | Live GitHub profile / follower count |
 | `/api/cursor` | `api/cursor.mjs` | WebSocket hub for live cursors and visitor count |
 | `/api/visitors` | `api/visitors.mjs` | Persistent unique visitor counter (total + today) |
 | `/api/hearts` | `api/hearts.mjs` | Persistent unique heart counter (one per visitor) |
@@ -81,9 +81,13 @@ Requests to custom domains and `localhost` are unaffected. Note that Vercel's
 `has` host matching works when deployed but **not** under `vercel dev`, so local
 dev never redirects.
 
+The live GitHub follower count is served by the Cloudflare Worker in
+`worker/github` and reached through `VITE_GITHUB_API_URL` (deploy with
+`npm run github:worker:deploy`). It is not on Vercel.
+
 After any change to `lib/api.ts`, `api/*.mjs`, the Vercel project URL, or the
 `VITE_*` values, confirm the functions still respond (e.g. open
-`https://<your-project>.vercel.app/api/github`).
+`https://<your-project>.vercel.app/api/visitors`).
 
 > WebSocket note: `api/cursor.mjs` needs Vercel Fluid compute. Projects created
 > after 2025-04-23 use it by default; older projects may need it enabled.
@@ -183,6 +187,10 @@ by `npm run dev` or `npm run build`; builds use the committed
 `data/last-played.json` as-is. Run `npm run spotify` locally when you want to
 update the fallback snapshot, then commit the change.
 
+The GitHub follower count is served by the Cloudflare Worker in `worker/github`.
+Deploy it with `npm run github:worker:deploy`; an optional `GITHUB_TOKEN` Worker
+secret raises the GitHub API rate limit.
+
 ### Repository variables for the API URLs
 
 The Vercel URLs are public, so store them as **variables**, not secrets
@@ -190,7 +198,8 @@ The Vercel URLs are public, so store them as **variables**, not secrets
 
 | Variable | Example | Purpose |
 | --- | --- | --- |
-| `VITE_VERCEL_API_ORIGIN` | `https://example.vercel.app` | Origin for `/api/github`, `/api/visitors`, `/api/analytics` |
+| `VITE_VERCEL_API_ORIGIN` | `https://example.vercel.app` | Origin for `/api/visitors`, `/api/hearts`, `/api/analytics` |
+| `VITE_GITHUB_API_URL` | `https://portfolio-github.example.workers.dev` | Full URL of the Cloudflare GitHub Worker |
 | `VITE_SPOTIFY_API_URL` | `https://portfolio-spotify.example.workers.dev` | Full URL of the Cloudflare Spotify Worker |
 | `VITE_CURSOR_WS_URL` | `wss://example.vercel.app/api/cursor` | WebSocket endpoint for live cursors |
 
@@ -227,18 +236,22 @@ These are snapshots of `data/last-played.json` and `data/github.json`. A direct
 visit to `carlmagumpara.github.io/api/github` therefore returns 200 instead of
 404 — useful as a fallback and for local inspection.
 
-**b) Runtime calls go to Vercel or the Spotify Worker.** `lib/api.ts` rewrites
+**b) Runtime calls go to Vercel or the Cloudflare Workers.** `lib/api.ts` rewrites
 most REST API calls to the origin supplied by the build-time env var
-`VITE_VERCEL_API_ORIGIN` (e.g. `https://example.vercel.app`). Spotify has its own
-`VITE_SPOTIFY_API_URL` because the Worker lives on a different host. The
-WebSocket endpoint comes from `VITE_CURSOR_WS_URL` (e.g.
-`wss://example.vercel.app/api/cursor`). All three are set in the deploy workflow
-for the GitHub Pages build and documented in `.env.example`:
+`VITE_VERCEL_API_ORIGIN` (e.g. `https://example.vercel.app`). GitHub and Spotify
+use `VITE_GITHUB_API_URL` and `VITE_SPOTIFY_API_URL` because their Workers live on
+different hosts. The WebSocket endpoint comes from `VITE_CURSOR_WS_URL` (e.g.
+`wss://example.vercel.app/api/cursor`). All are set in the deploy workflow for
+the GitHub Pages build and documented in `.env.example`:
 
 ```ts
 export function apiUrl(path) {
   const origin = import.meta.env.VITE_VERCEL_API_ORIGIN
   return origin ? `${origin}${path}` : path // same-origin when unset
+}
+
+export function githubUrl() {
+  // VITE_GITHUB_API_URL when set, otherwise the same-origin endpoint
 }
 
 export function spotifyUrl() {
@@ -250,13 +263,12 @@ export function cursorUrl() {
 }
 ```
 
-With the vars unset, calls stay same-origin — which is what `vite dev` and the
-Vercel deployment use. The Vercel handlers and the Worker send
-`Access-Control-Allow-Origin: *`, so cross-origin fetches from Pages succeed. If
-you redeploy Vercel under a different project URL, update
-`VITE_VERCEL_API_ORIGIN` and `VITE_CURSOR_WS_URL`; if the Worker URL changes,
-update `VITE_SPOTIFY_API_URL` in `.github/workflows/deploy.yml` (or the matching
-repo variables).
+With the vars unset, calls stay same-origin — which is what `vite dev` uses for
+local development. The Vercel handlers and Workers send `Access-Control-Allow-Origin: *`,
+so cross-origin fetches from Pages succeed. If you redeploy Vercel under a
+different project URL, update `VITE_VERCEL_API_ORIGIN` and `VITE_CURSOR_WS_URL`; if
+a Worker URL changes, update `VITE_GITHUB_API_URL` or `VITE_SPOTIFY_API_URL` in
+`.github/workflows/deploy.yml` (or the matching repo variables).
 
 ---
 
@@ -279,9 +291,10 @@ Then check:
    | --- | --- |
    | `https://carlmagumpara.github.io/` | Prerendered homepage |
    | `/assets/...`, `/avatar.jpg` | 200 (CSS, JS, images load) |
-   | `/api/github` | 200 JSON snapshot |
+   | `/api/github` | 200 JSON snapshot (fallback only) |
    | `/api/spotify` | 200 JSON snapshot (fallback only) |
-   | Vercel `/api/github`, `/api/cursor` | 200 / live socket |
+   | Vercel `/api/cursor` | Live socket |
+   | Worker URL from `VITE_GITHUB_API_URL` | 200 live GitHub profile JSON |
    | Worker URL from `VITE_SPOTIFY_API_URL` | 200 live Spotify JSON |
     | Vercel `/api/visitors` (POST plain-text id) | 200 JSON with `total` and `today` |
     | `https://carlmagumpara.github.io/` badge | Shows unique count above the live-presence badge |
@@ -297,12 +310,12 @@ runtime routing is working as intended.
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Visiting the Vercel URL doesn't redirect | Redirect rule not deployed yet, or host isn't `*.vercel.app` | Redeploy Vercel; check `curl -I https://<project>.vercel.app/get-in-touch` returns a `308` to `carlmagumpara.github.io/get-in-touch` |
-| API/WebSocket calls from GitHub Pages fail after adding the redirect | `/api/*` got caught by the redirect rule | Keep the `(?!api/)` lookahead in `vercel.json`; `curl -I https://<project>.vercel.app/api/github` must return `200`, not `308` |
+| API/WebSocket calls from GitHub Pages fail after adding the redirect | `/api/*` got caught by the redirect rule | Keep the `(?!api/)` lookahead in `vercel.json`; `curl -I https://<project>.vercel.app/api/visitors` must not return `308` |
 | Site 404s right after enabling Pages | Source is still "Deploy from a branch" | Set Source to **GitHub Actions** and re-run the workflow |
 | Blank page / missing styles | `base` is wrong, or `.nojekyll` is missing | Keep `base: '/'` for a user site; keep `public/.nojekyll` |
 | CSS/JS 404 with a `/<repo>/` prefix | Configured as a project site | Rename repo to `<username>.github.io` or set `base: '/<repo>/'` |
 | Build fails in Actions but works locally | Missing secret / Node version mismatch | Check Actions secrets and the `node-version: 22` setting |
-| Follower count or track never updates | Static snapshot is stale, or Vercel function is down | Check the Vercel `/api/*` URLs and that CORS headers are present |
+| Follower count or track never updates | Static snapshot is stale, or a Worker is down | Check `VITE_GITHUB_API_URL` / `VITE_SPOTIFY_API_URL`, Worker logs, and that CORS headers are present |
 | Live cursors don't connect | WebSocket URL unreachable or Fluid compute off | Check `VITE_CURSOR_WS_URL` points at a reachable `wss://.../api/cursor` and that Vercel Fluid compute is on |
 | Unique visitor badge never appears | Missing Upstash env vars on Vercel, or the function returns 503 | Check Vercel logs for `[visitors] API error` and confirm the three server-only variables are set |
 | Unique count never increases | Same `localStorage` id is being reused, or requests fail | Confirm `/api/visitors` returns a new total for a different id; clear `visitor:id` in DevTools to test |
@@ -319,10 +332,11 @@ runtime routing is working as intended.
 | `vite.config.ts` | `base: '/'`, dev-server mirrors of the API, WebSocket hub |
 | `public/.nojekyll` | Prevents Jekyll from stripping generated folders |
 | `scripts/emit-static-api.mjs` | Writes static `/api/*` JSON snapshots at build time |
-| `lib/api.ts` | Reads `VITE_VERCEL_API_ORIGIN` / `VITE_SPOTIFY_API_URL` / `VITE_CURSOR_WS_URL` to route API/WS calls |
+| `lib/api.ts` | Reads `VITE_VERCEL_API_ORIGIN` / `VITE_GITHUB_API_URL` / `VITE_SPOTIFY_API_URL` / `VITE_CURSOR_WS_URL` to route API/WS calls |
+| `worker/github/` | Cloudflare Worker serving the live GitHub profile JSON |
 | `worker/spotify/` | Cloudflare Worker serving the live Spotify status JSON |
 | `.env.example` | Sample values for the build-time `VITE_*` variables |
-| `api/github.mjs`, `api/cursor.mjs`, `api/visitors.mjs` | Vercel serverless functions / socket |
+| `api/cursor.mjs`, `api/visitors.mjs` | Vercel serverless functions / socket |
 | `lib/visitors.mjs`, `lib/visitor.ts`, `components/UniqueVisitors.tsx` | Shared visit handler, browser id, and badge |
 | `data/github.json`, `data/last-played.json` | Build-time data and fallback |
 

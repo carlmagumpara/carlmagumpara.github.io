@@ -13,6 +13,17 @@ export function apiUrl(path: '/api/github' | '/api/spotify' | '/api/visitors' | 
 }
 
 /**
+ * GitHub profile endpoint. Prefer the standalone Cloudflare Worker set via
+ * VITE_GITHUB_API_URL; otherwise fall back to the same-origin `/api/github`
+ * middleware (`vite dev`) or the build-time snapshot on GitHub Pages.
+ */
+export function githubUrl(): string {
+  const configured = import.meta.env.VITE_GITHUB_API_URL
+  if (configured) return configured
+  return apiUrl('/api/github')
+}
+
+/**
  * Spotify status endpoint. Prefer the standalone Cloudflare Worker set via
  * VITE_SPOTIFY_API_URL; otherwise fall back to the same origin, which is the
  * `vite dev` plugin locally and the build-time snapshot on GitHub Pages.

@@ -38,7 +38,7 @@ function spotifyApiDev(mode: string): Plugin {
   }
 }
 
-// Vercel serves /api/github in production; this mirrors it for `vite dev`.
+// Cloudflare Worker serves /api/github in production; this mirrors it for `vite dev`.
 function githubApiDev() {
   return {
     name: 'github-api-dev',
