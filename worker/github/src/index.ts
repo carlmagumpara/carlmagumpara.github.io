@@ -45,6 +45,56 @@ export function normalizeProfile(data: {
   }
 }
 
+function parseCount(html: string, tab: 'followers' | 'following'): number | null {
+  const match = html.match(
+    new RegExp(`tab=${tab}"[^>]*>[\\s\\S]*?<span[^>]*>\\s*([\\d,]+)\\s*<\\/span>\\s*${tab}`, 'i')
+  )
+  if (!match) return null
+  const value = Number(match[1].replace(/,/g, ''))
+  return Number.isFinite(value) ? value : null
+}
+
+function parsePublicRepos(html: string): number {
+  const match = html.match(
+    /data-tab-item="repositories"[\s\S]*?class="Counter">\s*([\d,]+)\s*<\/span>/i
+  )
+  if (!match) return 0
+  const value = Number(match[1].replace(/,/g, ''))
+  return Number.isFinite(value) ? value : 0
+}
+
+// Fallback for when the unauthenticated GitHub API is rate-limited on
+// Cloudflare's shared egress IPs. The public profile page exposes the same
+// follower/following/repository counts.
+async function getProfileFromHtml(username: string): Promise<GithubProfile> {
+  const response = await fetch(`https://github.com/${encodeURIComponent(username)}`, {
+    headers: {
+      Accept: 'text/html,application/xhtml+xml',
+      'User-Agent': 'portfolio-v2'
+    }
+  })
+
+  if (!response.ok) {
+    throw new Error(`GitHub profile page request failed (${response.status})`)
+  }
+
+  const html = await response.text()
+  const followers = parseCount(html, 'followers')
+  const following = parseCount(html, 'following')
+
+  if (followers === null || following === null) {
+    throw new Error('Could not parse GitHub profile counts')
+  }
+
+  return {
+    username,
+    followers,
+    following,
+    publicRepos: parsePublicRepos(html),
+    url: `https://github.com/${username}`
+  }
+}
+
 async function getGithubProfile(env: Env): Promise<GithubProfile> {
   if (cachedProfile && Date.now() - cachedAt < CACHE_TTL_MS) {
     return cachedProfile
@@ -55,15 +105,21 @@ async function getGithubProfile(env: Env): Promise<GithubProfile> {
     throw new Error('GITHUB_USERNAME is not configured')
   }
 
-  const response = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
-    headers: getHeaders(env.GITHUB_TOKEN)
-  })
+  try {
+    const response = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
+      headers: getHeaders(env.GITHUB_TOKEN)
+    })
 
-  if (!response.ok) {
-    throw new Error(`GitHub request failed (${response.status}): ${await response.text()}`)
+    if (!response.ok) {
+      throw new Error(`GitHub request failed (${response.status}): ${await response.text()}`)
+    }
+
+    cachedProfile = normalizeProfile(await response.json())
+  } catch (apiError) {
+    console.warn('[github] GitHub API unavailable, falling back to profile HTML:', apiError)
+    cachedProfile = await getProfileFromHtml(username)
   }
 
-  cachedProfile = normalizeProfile(await response.json())
   cachedAt = Date.now()
   return cachedProfile
 }
