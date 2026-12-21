@@ -1,0 +1,88 @@
+import type { IconType } from 'react-icons'
+import { FiBox } from 'react-icons/fi'
+import { RiOpenaiFill } from 'react-icons/ri'
+import {
+  SiAndroidstudio,
+  SiAnthropic,
+  SiBitbucket,
+  SiBootstrap,
+  SiCloudflare,
+  SiCss,
+  SiDocker,
+  SiFirebase,
+  SiGit,
+  SiGithub,
+  SiGitlab,
+  SiGooglegemini,
+  SiHtml5,
+  SiJavascript,
+  SiJira,
+  SiLaravel,
+  SiMysql,
+  SiNextdotjs,
+  SiNginx,
+  SiNodedotjs,
+  SiPhp,
+  SiPython,
+  SiReact,
+  SiRedis,
+  SiRender,
+  SiRuby,
+  SiRubyonrails,
+  SiSass,
+  SiTailwindcss,
+  SiUbuntu,
+  SiVercel,
+  SiVite,
+  SiXcode,
+  SiRedux
+} from 'react-icons/si'
+import { VscCode, VscTerminal, VscVscode } from 'react-icons/vsc'
+
+/**
+ * Logos for each tool in config.json's `technology` list, keyed by the exact
+ * item name. Items without an entry render as text only. Vike, Roo Code, and
+ * OpenCode have no logo in the icon sets, so they get generic icons.
+ */
+export const TOOL_ICONS: Record<string, IconType> = {
+  JavaScript: SiJavascript,
+  Python: SiPython,
+  PHP: SiPhp,
+  Ruby: SiRuby,
+  HTML: SiHtml5,
+  CSS: SiCss,
+  'React JS': SiReact,
+  Redux: SiRedux,
+  Bootstrap: SiBootstrap,
+  'Tailwind CSS': SiTailwindcss,
+  Vite: SiVite,
+  Vike: FiBox,
+  'Next JS': SiNextdotjs,
+  SASS: SiSass,
+  Laravel: SiLaravel,
+  'Node JS': SiNodedotjs,
+  'Ruby on Rails': SiRubyonrails,
+  'Visual Studio Code': VscVscode,
+  'Roo Code': VscCode,
+  OpenCode: VscTerminal,
+  ChatGPT: RiOpenaiFill,
+  Gemini: SiGooglegemini,
+  'Claude AI': SiAnthropic,
+  'React Native': SiReact,
+  Xcode: SiXcode,
+  'Android Studio': SiAndroidstudio,
+  MySQL: SiMysql,
+  Redis: SiRedis,
+  Firebase: SiFirebase,
+  Docker: SiDocker,
+  NGINX: SiNginx,
+  Ubuntu: SiUbuntu,
+  Vercel: SiVercel,
+  Render: SiRender,
+  Cloudflare: SiCloudflare,
+  Git: SiGit,
+  GitHub: SiGithub,
+  GitLab: SiGitlab,
+  Bitbucket: SiBitbucket,
+  Jira: SiJira
+}

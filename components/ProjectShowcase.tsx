@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Badges } from './Card'
 import { ProjectCarousel } from './ProjectCarousel'
 import { ProjectModal, type Project } from './ProjectModal'
+import { TiltCard } from './TiltCard'
 
 const MAX_LINES = 3
 const READ_MORE = 'Read more'
+const ALL = 'All'
+const MIN_TAG_COUNT = 2
 
 /**
  * Description trimmed to three lines with an inline "Read more" that sits at
@@ -94,9 +97,25 @@ function ProjectDescription({ text }: { text: string }) {
   )
 }
 
-/** Shows every project in a two-column grid. Clicking a screenshot opens the full details. */
+/** Tags used by at least MIN_TAG_COUNT projects, most common first, so filters stay useful. */
+function filterTags(projects: Project[]) {
+  const counts = new Map<string, number>()
+  projects.forEach((project) => project.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1)))
+  return [...counts.entries()]
+    .filter(([, count]) => count >= MIN_TAG_COUNT)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([tag]) => tag)
+}
+
+/** Filterable project grid. Each card tilts slightly on pointer hover, and "Details" opens the full dialog. */
 export function ProjectShowcase({ projects }: { projects: Project[] }) {
   const [active, setActive] = useState<{ project: Project; index: number } | null>(null)
+  const [filter, setFilter] = useState(ALL)
+  const tags = useMemo(() => filterTags(projects), [projects])
+  const visible = useMemo(
+    () => (filter === ALL ? projects : projects.filter((project) => project.tags.includes(filter))),
+    [projects, filter]
+  )
 
   if (projects.length === 0) {
     return (
@@ -109,46 +128,82 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
 
   return (
     <div>
-      <h2 className="label-eyebrow text-label mb-4 text-xs">Projects</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="label-eyebrow text-label text-xs">Projects</h2>
+        <p className="text-faint text-xs" aria-live="polite">
+          Showing {visible.length} of {projects.length}
+        </p>
+      </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {projects.map((project) => (
-          <article key={project.name} className="flex flex-col rounded-xl py-3">
-            <h3 className="text-base font-semibold">
-              <a
-                href={project.href}
-                target="_blank"
-                rel="noreferrer"
-                title={project.name}
-                className="link-brand block truncate"
-              >
-                {project.name} →
-              </a>
-            </h3>
-            <ProjectDescription text={project.description} />
-            <ProjectCarousel
-              key={project.name}
-              images={project.images}
-              name={project.name}
-              onImageClick={(index) => setActive({ project, index })}
-              overlay={project.links?.map((link) => (
+      {tags.length > 0 && (
+        <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter projects by technology">
+          {[ALL, ...tags].map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              className="filter-chip"
+              aria-pressed={filter === tag}
+              onClick={() => setFilter(tag)}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div key={filter} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {visible.map((project, index) => (
+          <TiltCard
+            key={project.name}
+            className="project-item"
+            style={{ '--card-i': index } as CSSProperties}
+          >
+            <article className="flex h-full flex-col rounded-xl py-3">
+              <h3 className="text-base font-semibold">
                 <a
-                  key={link.href}
-                  href={link.href}
+                  href={project.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white transition hover:bg-black/80"
+                  title={project.name}
+                  className="link-brand block truncate"
                 >
-                  {link.label}
+                  {project.name} →
                 </a>
-              ))}
-            />
-            <div className="mt-auto pt-3">
-              <Badges items={project.tags} />
-            </div>
-          </article>
+              </h3>
+              <ProjectDescription text={project.description} />
+              <ProjectCarousel
+                key={project.name}
+                images={project.images}
+                name={project.name}
+                onImageClick={(index) => setActive({ project, index })}
+                overlay={project.links?.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white transition hover:bg-black/80"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              />
+              <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
+                <Badges items={project.tags} />
+                <button
+                  type="button"
+                  onClick={() => setActive({ project, index: 0 })}
+                  className="link-brand shrink-0 cursor-pointer text-xs font-semibold"
+                >
+                  Details
+                </button>
+              </div>
+            </article>
+          </TiltCard>
         ))}
       </div>
+
+      {visible.length === 0 && <p className="text-muted mt-4 text-sm">No projects match this filter yet.</p>}
 
       {active && (
         <ProjectModal

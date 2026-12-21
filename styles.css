@@ -406,6 +406,7 @@ h1, h2, h3, h4, h5, h6 {
   place-items: center;
   overflow: hidden;
   background-color: var(--page-bg);
+  transition: background-color 0.6s ease;
 }
 
 /* Soft ambient glow that breathes behind the spinner. */
@@ -421,11 +422,11 @@ h1, h2, h3, h4, h5, h6 {
   animation: loader-glow 2.4s ease-in-out infinite;
 }
 
-/* Exit: a Netflix-style camera push — the splash rushes toward the viewer
-   while a brand-tinted bloom flares, then the page is revealed. */
+/* Exit: the background dissolves while the monogram flies to the header and a
+   brand-tinted bloom flares behind it. The logo is not part of the fade. */
 .loader-overlay[data-leaving='true'] {
   pointer-events: none;
-  animation: loader-out 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  background-color: transparent;
 }
 
 /* Light flare that blooms behind the logo as the camera pushes in. */
@@ -455,39 +456,11 @@ h1, h2, h3, h4, h5, h6 {
   gap: 1.25rem;
 }
 
-/* Only the logo zooms; the readout fades out ahead of it. */
-.loader-overlay[data-leaving='true'] .loader-visual {
-  animation: loader-zoom 0.7s cubic-bezier(0.4, 0, 0.6, 1) forwards;
-}
-
+/* The readout fades out ahead of the logo's flight. */
 .loader-overlay[data-leaving='true'] .loader-percent,
 .loader-overlay[data-leaving='true'] .loader-track,
 .loader-overlay[data-leaving='true'] .loader-label {
   animation: loader-readout-out 0.3s ease forwards;
-}
-
-@keyframes loader-out {
-  0%,
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes loader-zoom {
-  0% {
-    transform: scale(1);
-    filter: blur(0);
-  }
-  40% {
-    filter: blur(0);
-  }
-  to {
-    transform: scale(4);
-    filter: blur(10px);
-  }
 }
 
 @keyframes loader-readout-out {
@@ -541,8 +514,28 @@ h1, h2, h3, h4, h5, h6 {
 .ink-bleed-line {
   stroke-width: 26;
 }
+.ink-done {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: none;
+}
 .ink-frame {
   stroke-linejoin: miter;
+}
+
+/* Header logo: hidden until the loader's monogram lands in this slot. */
+.brand-slot {
+  display: inline-flex;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  opacity: 0;
+}
+.brand-mark {
+  width: 100%;
+  height: 100%;
+  color: var(--base-content);
+  overflow: visible;
 }
 
 @keyframes ink-draw {
@@ -939,4 +932,551 @@ html.card-intro-active .cursor-overlay {
   z-index: 1;
   transform: scale(1.35);
   box-shadow: 0 0 0 1px var(--brand-start), 0 2px 8px rgb(0 0 0 / 0.18);
+}
+
+/* Homepage redesign ----------------------------------------------------- */
+html {
+  scroll-padding-top: 5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Sticky header and navigation */
+.site-header {
+  background-color: var(--page-bg);
+}
+.nav-link {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--base-content);
+  opacity: 0.72;
+  transition: color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+}
+.nav-link:hover {
+  opacity: 1;
+  color: var(--brand-start);
+}
+.nav-link[aria-current='true'] {
+  opacity: 1;
+  color: var(--brand-start);
+  background-color: color-mix(in oklab, var(--brand-start) 10%, transparent);
+}
+.nav-toggle {
+  border: 1px solid color-mix(in oklab, var(--base-content) 15%, transparent);
+  color: var(--base-content);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.nav-toggle:hover {
+  border-color: var(--brand-start);
+  color: var(--brand-start);
+}
+.mobile-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 1.5rem 1rem;
+  background-color: var(--page-bg);
+  border-bottom: 1px solid var(--base-200);
+  box-shadow: var(--card-shadow-hover);
+}
+.mobile-menu__link {
+  display: block;
+  border-radius: 0.5rem;
+  padding: 0.75rem 0.5rem;
+  font-weight: 500;
+}
+.mobile-menu__link:hover {
+  background-color: var(--base-200);
+}
+.mobile-menu__link[aria-current='true'] {
+  color: var(--brand-start);
+}
+.nav-link:focus-visible,
+.nav-toggle:focus-visible,
+.mobile-menu__link:focus-visible,
+.social-link:focus-visible,
+.copy-button:focus-visible,
+.filter-chip:focus-visible,
+.terminal__command:focus-visible,
+.btn-outline:focus-visible,
+.timeline__summary:focus-visible {
+  outline: 2px solid var(--brand-start);
+  outline-offset: 2px;
+}
+
+/* Hero */
+.hero {
+  isolation: isolate;
+}
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--base-content) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--base-content) 7%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 25% 30%, #000 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 65% at 25% 30%, #000 25%, transparent 75%);
+}
+.status-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.375rem;
+  vertical-align: middle;
+  border-radius: 9999px;
+  background-color: #10b981;
+  animation: status-dot-pulse 2s ease-in-out infinite;
+}
+@keyframes status-dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, #10b981 45%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in oklab, #10b981 0%, transparent); }
+}
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in oklab, var(--base-content) 22%, transparent);
+  border-radius: 9999px;
+  padding: 0.625rem 1.25rem;
+  color: var(--base-content);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.btn-outline:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand-start);
+  color: var(--brand-start);
+}
+.social-link {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in oklab, var(--base-content) 18%, transparent);
+  border-radius: 9999px;
+  transition: transform 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.social-link:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-start);
+  color: var(--brand-start);
+}
+
+/* Terminal: always dark, in both themes */
+.terminal {
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 1rem;
+  background-color: #0c0c10;
+  color: #e4e4e7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.45);
+}
+.terminal__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.06);
+  padding: 0.625rem 0.875rem;
+  background-color: #17171c;
+}
+.terminal__dots {
+  display: flex;
+  gap: 0.375rem;
+}
+.terminal__dots i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 9999px;
+  background-color: #3f3f46;
+}
+.terminal__dots i:nth-child(1) { background-color: #f43f5e; }
+.terminal__dots i:nth-child(2) { background-color: #f59e0b; }
+.terminal__dots i:nth-child(3) { background-color: #22c55e; }
+.terminal__title {
+  flex: 1;
+  color: #a1a1aa;
+  font-size: 0.75rem;
+  text-align: center;
+}
+.terminal__commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-left: auto;
+}
+.terminal__command {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 9999px;
+  padding: 0.15rem 0.6rem;
+  background: transparent;
+  color: #d4d4d8;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.terminal__command:hover {
+  background-color: rgb(255 255 255 / 0.08);
+}
+.terminal__command[aria-pressed='true'] {
+  border-color: #fb7185;
+  color: #fb7185;
+}
+@media (max-width: 480px) {
+  .terminal__title {
+    display: none;
+  }
+}
+.terminal__body {
+  max-height: 20rem;
+  overflow: auto;
+  padding: 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+}
+.terminal__line {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.terminal__prompt {
+  color: #fb7185;
+}
+.terminal__output {
+  margin: 0.5rem 0 0;
+  color: #d4d4d8;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.terminal__row {
+  display: block;
+}
+.terminal__key {
+  color: #fda4af;
+}
+.terminal__string {
+  color: #86efac;
+}
+.terminal__caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 0.2em;
+  vertical-align: -0.2em;
+  background-color: #e4e4e7;
+  animation: terminal-blink 1s step-end infinite;
+}
+@keyframes terminal-blink {
+  50% { opacity: 0; }
+}
+
+/* Scroll reveal: opacity and a short lift, only while motion is allowed */
+.reveal {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    transition:
+      opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+  }
+  .reveal[data-visible='false'] {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .hero-rise {
+    animation: hero-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
+  }
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Filters, copy buttons, and project tilt */
+.filter-chip {
+  border: 1px solid color-mix(in oklab, var(--base-content) 18%, transparent);
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  background: transparent;
+  color: var(--base-content);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.filter-chip:hover {
+  border-color: var(--brand-start);
+  color: var(--brand-start);
+}
+.filter-chip[aria-pressed='true'] {
+  border-color: var(--brand-start);
+  background-color: var(--brand-start);
+  color: #ffffff;
+}
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid color-mix(in oklab, var(--base-content) 18%, transparent);
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  background: transparent;
+  color: var(--base-content);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.copy-button:hover {
+  border-color: var(--brand-start);
+  color: var(--brand-start);
+}
+.copy-button[data-copied='true'] {
+  border-color: #10b981;
+  color: #10b981;
+}
+.tilt {
+  height: 100%;
+  min-width: 0;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+/* The grid remounts on every filter change, so cards rise in one after another.
+   `backwards` fill releases the transform afterwards, which keeps the tilt working. */
+@media (prefers-reduced-motion: no-preference) {
+  .project-item {
+    animation: project-item-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--card-i, 0) * 55ms);
+  }
+}
+@keyframes project-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Skills */
+.skill-group {
+  border: 1px solid color-mix(in oklab, var(--base-content) 10%, transparent);
+  background-color: color-mix(in oklab, var(--base-200) 55%, transparent);
+}
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in oklab, var(--base-content) 22%, transparent);
+  border-radius: 9999px;
+  padding: 0.125rem 0.625rem;
+  background-color: var(--base-100);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  transition: transform 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.skill-chip__icon {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.375rem;
+}
+.skill-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-start);
+  color: var(--brand-start);
+  box-shadow: var(--card-shadow);
+}
+
+/* Experience timeline */
+.timeline {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+  list-style: none;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 0;
+  width: 1px;
+  background-color: color-mix(in oklab, var(--base-content) 15%, transparent);
+}
+.timeline__item {
+  position: relative;
+  padding-bottom: 1.75rem;
+}
+.timeline__item:last-child {
+  padding-bottom: 0;
+}
+.timeline__item::before {
+  content: '';
+  position: absolute;
+  top: 0.4rem;
+  left: -1.5rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  transform: translateX(-0.3rem);
+  border-radius: 9999px;
+  background-color: var(--brand-start);
+  box-shadow: 0 0 0 4px var(--base-100);
+}
+.timeline__summary {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+}
+.timeline__summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot,
+  .terminal__caret,
+  .hero-rise {
+    animation: none;
+  }
+  .tilt,
+  .btn-outline,
+  .skill-chip,
+  .social-link {
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Scroll effects -------------------------------------------------------- */
+/* Header state: a soft shadow appears once the page scrolls under it. */
+.site-header {
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.site-header[data-scrolled='true'] {
+  border-color: transparent;
+  box-shadow: var(--card-shadow);
+}
+
+/* Reveal variants: the default "up" lives in the base reveal rules. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-variant='left'][data-visible='false'] {
+    transform: translateX(-28px);
+  }
+  .reveal[data-variant='right'][data-visible='false'] {
+    transform: translateX(28px);
+  }
+  .reveal[data-variant='scale'][data-visible='false'] {
+    transform: scale(0.96);
+  }
+}
+
+/* Skill chips cascade in once their group is revealed. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-visible='false'] .skill-chip {
+    opacity: 0;
+  }
+  .reveal[data-visible='true'] .skill-chip {
+    animation: chip-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--chip-i, 0) * 45ms);
+  }
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Driven by scroll position, so these need scroll-driven animation support. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Progress bar under the header, filled by how far the page has scrolled. */
+    .scroll-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      background-image: linear-gradient(to right, var(--brand-start), var(--brand-end));
+      animation: scroll-progress linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes scroll-progress {
+      to { transform: scaleX(1); }
+    }
+
+    /* Hero: the grid drifts slower than the page, and the copy fades as it leaves. */
+    .hero-grid {
+      animation: hero-grid-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 480px;
+    }
+    @keyframes hero-grid-drift {
+      from { transform: translateY(0); }
+      to { transform: translateY(90px); }
+    }
+    .hero-copy {
+      animation: hero-copy-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 480px;
+    }
+    @keyframes hero-copy-out {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0.2; transform: translateY(-32px); }
+    }
+
+    /* Timeline: the spine draws down as the list enters, and each dot lights up. */
+    .timeline {
+      view-timeline: --timeline-spine block;
+    }
+    .timeline::before {
+      transform-origin: 50% 0;
+      animation: timeline-spine linear both;
+      animation-timeline: --timeline-spine;
+      animation-range: entry 0% cover 50%;
+    }
+    @keyframes timeline-spine {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    .timeline__item::before {
+      animation: timeline-dot linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    @keyframes timeline-dot {
+      from { opacity: 0.2; transform: translateX(-0.3rem) scale(0.4); }
+      to { opacity: 1; transform: translateX(-0.3rem) scale(1); }
+    }
+  }
 }
