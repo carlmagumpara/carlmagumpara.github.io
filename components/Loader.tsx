@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { InkLogo } from './InkLogo'
 
-// Total time the splash stays on screen (ms) and the length of its exit fade.
+// Total time the splash stays on screen (ms), the fallback exit length when
+// there is no header logo to fly to, and the flight from centre to header.
 const LOAD_DURATION = 3000
 const EXIT_DURATION = 700
+const FLIGHT_DURATION = 800
 
 type LoaderProps = {
   /** Called once the splash is fully gone, so on-screen animations can start. */
@@ -14,6 +16,7 @@ export function Loader({ onDone }: LoaderProps) {
   const [progress, setProgress] = useState(0)
   const [leaving, setLeaving] = useState(false)
   const [removed, setRemoved] = useState(false)
+  const visualRef = useRef<HTMLDivElement>(null)
 
   // Lock scrolling only while the splash is actually on screen. When `removed`
   // flips to true this effect's cleanup runs and restores the page scrollbar —
@@ -37,7 +40,6 @@ export function Loader({ onDone }: LoaderProps) {
   useEffect(() => {
     let frame = 0
     let start: number | null = null
-    let exitTimer = 0
 
     function tick(time: number) {
       if (start === null) start = time
@@ -48,17 +50,54 @@ export function Loader({ onDone }: LoaderProps) {
         frame = requestAnimationFrame(tick)
       } else {
         setLeaving(true)
-        exitTimer = window.setTimeout(() => setRemoved(true), EXIT_DURATION)
       }
     }
 
     frame = requestAnimationFrame(tick)
 
-    return () => {
-      cancelAnimationFrame(frame)
-      window.clearTimeout(exitTimer)
-    }
+    return () => cancelAnimationFrame(frame)
   }, [])
+
+  // On exit the monogram flies into the header's logo slot and hands over to
+  // it. Without a slot (or with reduced motion) it just leaves.
+  useEffect(() => {
+    if (!leaving) return
+
+    const mark = visualRef.current?.querySelector<HTMLElement>('.loader-mark')
+    const slot = document.querySelector<HTMLElement>('[data-brand-slot]')
+
+    if (!mark || !slot) {
+      const timer = window.setTimeout(() => setRemoved(true), EXIT_DURATION)
+      return () => window.clearTimeout(timer)
+    }
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const duration = reduceMotion ? 1 : FLIGHT_DURATION
+
+    const from = mark.getBoundingClientRect()
+    const to = slot.getBoundingClientRect()
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2)
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2)
+    const scale = to.width / from.width
+    const landed = `translate(${dx}px, ${dy}px) scale(${scale})`
+
+    const fly = mark.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0 },
+        { transform: landed, opacity: 1, offset: 0.8 },
+        { transform: landed, opacity: 0, offset: 1 }
+      ],
+      { duration, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' }
+    )
+    slot.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: duration * 0.25,
+      delay: duration * 0.75,
+      fill: 'forwards'
+    })
+
+    fly.finished.then(() => setRemoved(true)).catch(() => {})
+    return () => fly.cancel()
+  }, [leaving])
 
   if (removed) return null
 
@@ -71,7 +110,7 @@ export function Loader({ onDone }: LoaderProps) {
       aria-label="Loading portfolio"
     >
       <div className="loader-content">
-        <div className="loader-visual">
+        <div className="loader-visual" ref={visualRef}>
           <InkLogo className="loader-mark" />
         </div>
 

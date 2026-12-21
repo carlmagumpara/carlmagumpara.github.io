@@ -27,9 +27,12 @@ type InkLogoProps = {
   className?: string
   /** Set to expose an accessible name; omit to render purely decorative ink. */
   title?: string
+  /** Render the finished monogram at once, without the draw-in. */
+  finished?: boolean
+  strokeWidth?: number
 }
 
-export function InkLogo({ className, title }: InkLogoProps) {
+export function InkLogo({ className, title, finished = false, strokeWidth = 20 }: InkLogoProps) {
   // useId() returns React ids such as ":r0:", which are not valid in url(#...).
   const filterId = `ink-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 
@@ -45,7 +48,7 @@ export function InkLogo({ className, title }: InkLogoProps) {
       viewBox="0 0 1024 1024"
       fill="none"
       stroke="currentColor"
-      strokeWidth={20}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       shapeRendering="geometricPrecision"
@@ -66,26 +69,28 @@ export function InkLogo({ className, title }: InkLogoProps) {
       </defs>
 
       {/* A faint, bleeded copy underneath makes the fresh ink feel wet. */}
-      <g className="ink-bleed" filter={`url(#${filterId}-blur)`} aria-hidden="true">
-        {STROKES.map((stroke) => (
-          <path
-            key={`bleed-${stroke.d}`}
-            className={`ink-bleed-line${stroke.mitre ? ' ink-frame' : ''}`}
-            d={stroke.d}
-            pathLength={1}
-            style={timing(stroke)}
-          />
-        ))}
-      </g>
+      {!finished && (
+        <g className="ink-bleed" filter={`url(#${filterId}-blur)`} aria-hidden="true">
+          {STROKES.map((stroke) => (
+            <path
+              key={`bleed-${stroke.d}`}
+              className={`ink-bleed-line${stroke.mitre ? ' ink-frame' : ''}`}
+              d={stroke.d}
+              pathLength={1}
+              style={timing(stroke)}
+            />
+          ))}
+        </g>
+      )}
 
       <g className="ink-lines" filter={`url(#${filterId}-rough)`}>
         {STROKES.map((stroke) => (
           <path
             key={stroke.d}
-            className={`ink-line${stroke.mitre ? ' ink-frame' : ''}`}
+            className={`ink-line${stroke.mitre ? ' ink-frame' : ''}${finished ? ' ink-done' : ''}`}
             d={stroke.d}
             pathLength={1}
-            style={timing(stroke)}
+            style={finished ? undefined : timing(stroke)}
           />
         ))}
       </g>
