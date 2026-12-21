@@ -6,6 +6,7 @@ export type TerminalLine = {
 
 export type TerminalCommand = {
   name: string
+  description: string
   lines: TerminalLine[]
 }
 
@@ -25,14 +26,17 @@ export function buildTerminalCommands(config: Config): TerminalCommand[] {
   return [
     {
       name: 'whoami',
+      description: 'About me',
       lines: [{ text: profile.name }, { text: profile.title }, { text: profile.bio }]
     },
     {
       name: 'stack',
+      description: 'Tools I use',
       lines: technology.map((group) => ({ label: group.title, text: group.items.join(', ') }))
     },
     {
       name: 'projects',
+      description: 'Selected work',
       lines: projects.map((project, index) => ({ label: String(index + 1).padStart(2, '0'), text: project.name }))
     }
   ]
