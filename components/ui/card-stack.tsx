@@ -61,12 +61,42 @@ export type CardStackProps<T extends CardStackItem> = {
   showDots?: boolean;
   className?: string;
 
+  /**
+   * Controlled continuous position in item index space (0..items.length-1).
+   * When provided the deck follows this value instead of its internal index,
+   * which is what lets scroll drive the fan card by card.
+   */
+  progress?: number;
+
+  /** Called when the user asks for a specific index (dots, drag, keyboard). */
+  onSeek?: (index: number) => void;
+
   /** Hooks */
   onChangeIndex?: (index: number, item: T) => void;
 
   /** Custom renderer (optional) */
-  renderCard?: (item: T, state: { active: boolean }) => React.ReactNode;
+  renderCard?: (
+    item: T,
+    state: { active: boolean; offset: number },
+  ) => React.ReactNode;
 };
+
+function clampProgress(value: number, len: number) {
+  if (len <= 1) return 0;
+  return Math.min(len - 1, Math.max(0, value));
+}
+
+/**
+ * Signed offset from a fractional position to item i used by the controlled
+ * deck. Wraps around so the fan stays balanced on both sides of the active
+ * card even when the scroll position itself is clamped to first/last project.
+ */
+function wrappedOffset(i: number, position: number, len: number) {
+  if (len <= 1) return i - position;
+  let off = (((i - position) % len) + len) % len;
+  if (off > len / 2) off -= len;
+  return off;
+}
 
 function wrapIndex(n: number, len: number) {
   if (len <= 0) return 0;
@@ -113,11 +143,15 @@ export function CardStack<T extends CardStackItem>({
   showDots = true,
   className,
 
+  progress,
+  onSeek,
+
   onChangeIndex,
   renderCard,
 }: CardStackProps<T>) {
   const reduceMotion = useReducedMotion();
   const len = items.length;
+  const controlled = typeof progress === "number" && Number.isFinite(progress);
 
   const [active, setActive] = React.useState(() =>
     wrapIndex(initialIndex, len),
@@ -131,11 +165,18 @@ export function CardStack<T extends CardStackItem>({
 
   const onChangeRef = React.useRef(onChangeIndex);
   onChangeRef.current = onChangeIndex;
+  const onSeekRef = React.useRef(onSeek);
+  onSeekRef.current = onSeek;
+
+  const position = controlled ? clampProgress(progress, len) : active;
+  const current = controlled
+    ? Math.min(len - 1, Math.max(0, Math.round(position)))
+    : active;
 
   React.useEffect(() => {
     if (!len) return;
-    onChangeRef.current?.(active, items[active]!);
-  }, [active, items, len]);
+    onChangeRef.current?.(current, items[current]!);
+  }, [current, items, len]);
 
   const maxOffset = Math.max(0, Math.floor(maxVisible / 2));
 
@@ -145,17 +186,40 @@ export function CardStack<T extends CardStackItem>({
   const canGoPrev = loop || active > 0;
   const canGoNext = loop || active < len - 1;
 
+  const seekToIndex = React.useCallback(
+    (index: number) => {
+      if (!len) return;
+      const bounded = Math.min(len - 1, Math.max(0, index));
+      if (onSeekRef.current) {
+        onSeekRef.current(bounded);
+        return;
+      }
+      setActive(wrapIndex(bounded, len));
+    },
+    [len],
+  );
+
   const prev = React.useCallback(() => {
     if (!len) return;
+    if (controlled || onSeekRef.current) {
+      if (current <= 0) return;
+      seekToIndex(current - 1);
+      return;
+    }
     if (!canGoPrev) return;
     setActive((a) => wrapIndex(a - 1, len));
-  }, [canGoPrev, len]);
+  }, [canGoPrev, controlled, current, len, seekToIndex]);
 
   const next = React.useCallback(() => {
     if (!len) return;
+    if (controlled || onSeekRef.current) {
+      if (current >= len - 1) return;
+      seekToIndex(current + 1);
+      return;
+    }
     if (!canGoNext) return;
     setActive((a) => wrapIndex(a + 1, len));
-  }, [canGoNext, len]);
+  }, [canGoNext, controlled, current, len, seekToIndex]);
 
   // keyboard navigation (when container focused)
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -165,7 +229,7 @@ export function CardStack<T extends CardStackItem>({
 
   // autoplay
   React.useEffect(() => {
-    if (!autoAdvance) return;
+    if (!autoAdvance || controlled) return;
     if (reduceMotion) return;
     if (!len) return;
     if (pauseOnHover && hovering) return;
@@ -180,6 +244,7 @@ export function CardStack<T extends CardStackItem>({
     return () => window.clearInterval(id);
   }, [
     autoAdvance,
+    controlled,
     intervalMs,
     hovering,
     pauseOnHover,
@@ -192,7 +257,7 @@ export function CardStack<T extends CardStackItem>({
 
   if (!len) return null;
 
-  const activeItem = items[active]!;
+  const activeItem = items[current]!;
 
   return (
     <div
@@ -228,7 +293,9 @@ export function CardStack<T extends CardStackItem>({
         >
           <AnimatePresence initial={false}>
             {items.map((item, i) => {
-              const off = signedOffset(i, active, len, loop);
+              const off = controlled
+                ? wrappedOffset(i, position, len)
+                : signedOffset(i, active, len, loop);
               const abs = Math.abs(off);
               const visible = abs <= maxOffset;
 
@@ -241,14 +308,20 @@ export function CardStack<T extends CardStackItem>({
               const y = abs * 10; // subtle arc-down feel
               const z = -abs * depthPx;
 
-              const isActive = off === 0;
+              const isActive = i === current;
+              // 1 at the centered card, 0 once a card is a full step away.
+              // Integer steps match the original active/inactive values, while
+              // fractional scroll positions interpolate smoothly between them.
+              const focus = Math.max(0, 1 - Math.min(1, abs));
 
-              const scale = isActive ? activeScale : inactiveScale;
-              const lift = isActive ? -activeLiftPx : 0;
+              const scale = inactiveScale + (activeScale - inactiveScale) * focus;
+              const lift = -activeLiftPx * focus;
 
-              const rotateX = isActive ? 0 : tiltXDeg;
+              const rotateX = tiltXDeg * (1 - focus);
 
-              const zIndex = 100 - abs;
+              // Keep the active card above the rest of the fan even mid-step,
+              // when the card it is transitioning from may be slightly closer.
+              const zIndex = isActive ? 1000 : 100 - abs;
 
               // drag only on the active card
               const dragProps = isActive
@@ -286,7 +359,6 @@ export function CardStack<T extends CardStackItem>({
                     width: cardWidth,
                     height: cardHeight,
                     zIndex,
-                    transformStyle: "preserve-3d",
                   }}
                   initial={
                     reduceMotion
@@ -295,6 +367,7 @@ export function CardStack<T extends CardStackItem>({
                           opacity: 0,
                           y: y + 40,
                           x,
+                          z,
                           rotateZ,
                           rotateX,
                           scale,
@@ -304,10 +377,9 @@ export function CardStack<T extends CardStackItem>({
                     opacity: 1,
                     x,
                     y: y + lift,
+                    z,
                     rotateZ,
                     rotateX,
-                    // framer doesn't support translateZ directly in animate on all setups,
-                    // so we use a custom transform via style below.
                     scale,
                   }}
                   transition={{
@@ -315,24 +387,14 @@ export function CardStack<T extends CardStackItem>({
                     stiffness: springStiffness,
                     damping: springDamping,
                   }}
-                  // translateZ via style transform (kept stable w/ motion values above)
-                  // We apply translateZ by using a CSS transform in a child wrapper.
-                  onClick={() => setActive(i)}
+                  onClick={() => seekToIndex(i)}
                   {...dragProps}
                 >
-                  <div
-                    className="h-full w-full"
-                    style={{
-                      transform: `translateZ(${z}px)`,
-                      transformStyle: "preserve-3d",
-                    }}
-                  >
-                    {renderCard ? (
-                      renderCard(item, { active: isActive })
-                    ) : (
-                      <DefaultFanCard item={item} active={isActive} />
-                    )}
-                  </div>
+                  {renderCard ? (
+                    renderCard(item, { active: isActive, offset: off })
+                  ) : (
+                    <DefaultFanCard item={item} active={isActive} />
+                  )}
                 </motion.div>
               );
             })}
@@ -345,12 +407,12 @@ export function CardStack<T extends CardStackItem>({
         <div className="mt-6 flex items-center justify-center gap-3">
           <div className="flex items-center gap-2">
             {items.map((it, idx) => {
-              const on = idx === active;
+              const on = idx === current;
               return (
                 <button
                   key={it.id}
                   type="button"
-                  onClick={() => setActive(idx)}
+                  onClick={() => seekToIndex(idx)}
                   className={cn(
                     "h-2 w-2 cursor-pointer rounded-full transition",
                     on

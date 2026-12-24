@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Images } from 'lucide-react'
 import { CardStack, type CardStackItem } from './ui/card-stack'
 import { ProjectModal, type Project } from './ProjectModal'
 
 const ALL = 'All'
 const MIN_TAG_COUNT = 2
+const PIN_MEDIA = '(min-width: 1024px) and (min-height: 600px)'
+
+// useLayoutEffect on the client (so the pinned runway is measured before
+// paint), useEffect during SSR to avoid React's server warning.
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 type StackProject = CardStackItem & { project: Project }
+type ScrollMetrics = { pinTop: number; distance: number; count: number }
 
 /** Tags used by at least MIN_TAG_COUNT projects, most common first, so filters stay useful. */
 function filterTags(projects: Project[]) {
@@ -36,13 +42,41 @@ function useContainerWidth() {
   return [ref, width] as const
 }
 
-function StackCard({ project, active, onDetails }: {
+/** Desktop-sized viewport with motion allowed can pin the deck to the scroll. */
+function useCanPin() {
+  const [canPin, setCanPin] = useState(false)
+
+  useEffect(() => {
+    const sizeQuery = window.matchMedia(PIN_MEDIA)
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setCanPin(sizeQuery.matches && !motionQuery.matches)
+    update()
+    sizeQuery.addEventListener('change', update)
+    motionQuery.addEventListener('change', update)
+    return () => {
+      sizeQuery.removeEventListener('change', update)
+      motionQuery.removeEventListener('change', update)
+    }
+  }, [])
+
+  return canPin
+}
+
+function StackCard({
+  project,
+  active,
+  offset,
+  onDetails
+}: {
   project: Project
   active: boolean
+  offset: number
   onDetails: () => void
 }) {
   const image = project.images[0]
   const extraShots = Math.max(0, project.images.length - 1)
+  // Shift the screenshot opposite to the card's travel for a parallax layer.
+  const parallax = Math.max(-16, Math.min(16, -offset * 8))
 
   return (
     <div className="relative h-full w-full bg-base-200 text-left">
@@ -51,6 +85,7 @@ function StackCard({ project, active, onDetails }: {
           src={image}
           alt={`${project.name} screenshot`}
           className="pointer-events-none h-full w-full object-cover object-top"
+          style={{ transform: `translate3d(${parallax.toFixed(2)}px, 0, 0) scale(1.08)` }}
           draggable={false}
           loading="eager"
         />
@@ -110,6 +145,12 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState(ALL)
   const [activeModal, setActiveModal] = useState<Project | null>(null)
   const [containerRef, width] = useContainerWidth()
+  const canPin = useCanPin()
+  const runwayRef = useRef<HTMLDivElement>(null)
+  const pinRef = useRef<HTMLDivElement>(null)
+  const metricsRef = useRef<ScrollMetrics | null>(null)
+  const filterRef = useRef(filter)
+  const [scrollProgress, setScrollProgress] = useState(0)
 
   const tags = useMemo(() => filterTags(projects), [projects])
   const visible = useMemo(
@@ -127,8 +168,120 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
         tag: project.tags[0],
         project
       })),
-    [visible]
+    [visible],
   )
+
+  const pinned = canPin && visible.length > 1
+
+  // While pinned, vertical scroll across the tall runway drives the fan deck
+  // from card to card. The stage stays sticky (centered in the viewport) until
+  // the last visible project is reached, then releases to the next section.
+  useIsomorphicLayoutEffect(() => {
+    const runway = runwayRef.current
+    const pin = pinRef.current
+
+    if (!pinned || !runway || !pin) {
+      filterRef.current = filter
+      setScrollProgress(0)
+      metricsRef.current = null
+      if (runway) {
+        runway.style.height = ''
+        runway.style.removeProperty('--project-pin-top')
+      }
+      return
+    }
+
+    const count = visible.length
+    let frame = 0
+
+    const readProgress = () => {
+      const metrics = metricsRef.current
+      if (!metrics) return
+      const runwayTop = runway.getBoundingClientRect().top + window.scrollY
+      const raw = (window.scrollY - (runwayTop - metrics.pinTop)) / metrics.distance
+      const clamped = Math.min(1, Math.max(0, raw))
+      const next = clamped * (metrics.count - 1)
+      setScrollProgress((previous) => (Math.abs(previous - next) < 0.0005 ? previous : next))
+    }
+
+    const measure = () => {
+      const viewportH = window.innerHeight
+      const step = Math.max(Math.round(viewportH * 0.65), 420)
+      const height = viewportH + (count - 1) * step
+      runway.style.height = `${height}px`
+      const pinHeight = pin.offsetHeight
+      const pinTop = Math.max(8, Math.round((viewportH - pinHeight) / 2))
+      runway.style.setProperty('--project-pin-top', `${pinTop}px`)
+      metricsRef.current = {
+        pinTop,
+        distance: Math.max(1, height - pinHeight),
+        count,
+      }
+      readProgress()
+    }
+
+    const schedule = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        readProgress()
+      })
+    }
+
+    const refresh = () => {
+      if (frame) {
+        cancelAnimationFrame(frame)
+        frame = 0
+      }
+      measure()
+    }
+
+    const filterChanged = filterRef.current !== filter
+    filterRef.current = filter
+
+    measure()
+
+    if (filterChanged) {
+      const metrics = metricsRef.current
+      if (metrics) {
+        // Start the newly filtered deck from its first project.
+        const runwayTop = runway.getBoundingClientRect().top + window.scrollY
+        const root = document.documentElement
+        const previousBehavior = root.style.scrollBehavior
+        root.style.scrollBehavior = 'auto'
+        window.scrollTo(0, runwayTop - metrics.pinTop)
+        root.style.scrollBehavior = previousBehavior
+        readProgress()
+      }
+    }
+
+    const observer = new ResizeObserver(refresh)
+    observer.observe(pin)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', refresh)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', refresh)
+      if (frame) cancelAnimationFrame(frame)
+      metricsRef.current = null
+      runway.style.height = ''
+      runway.style.removeProperty('--project-pin-top')
+    }
+  }, [pinned, filter, visible.length])
+
+  function seek(index: number) {
+    if (!pinned) return
+    const runway = runwayRef.current
+    const metrics = metricsRef.current
+    if (!runway || !metrics) return
+    const bounded = Math.min(metrics.count - 1, Math.max(0, index))
+    const runwayTop = runway.getBoundingClientRect().top + window.scrollY
+    const top =
+      runwayTop - metrics.pinTop + (bounded / Math.max(1, metrics.count - 1)) * metrics.distance
+    window.scrollTo({ top, behavior: 'smooth' })
+  }
 
   if (projects.length === 0) {
     return (
@@ -144,52 +297,65 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
   const cardHeight = Math.round(Math.min(340, Math.max(200, cardWidth * 0.62)))
 
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="label-eyebrow text-label text-xs">Projects</h2>
-        <p className="text-faint text-xs" aria-live="polite">
-          Showing {visible.length} of {projects.length}
-        </p>
-      </div>
-
-      {tags.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter projects by technology">
-          {[ALL, ...tags].map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              className="filter-chip"
-              aria-pressed={filter === tag}
-              onClick={() => setFilter(tag)}
-            >
-              {tag}
-            </button>
-          ))}
+    <div
+      ref={runwayRef}
+      className={`project-runway${pinned ? ' is-pinned' : ''}`}
+    >
+      <div ref={pinRef} className="project-pin">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="label-eyebrow text-label text-xs">Projects</h2>
+          <p className="text-faint text-xs" aria-live="polite">
+            Showing {visible.length} of {projects.length}
+          </p>
         </div>
-      )}
 
-      <div ref={containerRef} className="w-full">
-        <CardStack
-          key={filter}
-          items={items}
-          initialIndex={0}
-          maxVisible={7}
-          cardWidth={cardWidth}
-          cardHeight={cardHeight}
-          overlap={compact ? 0.56 : 0.5}
-          spreadDeg={compact ? 34 : 48}
-          depthPx={compact ? 90 : 140}
-          autoAdvance
-          intervalMs={4200}
-          pauseOnHover
-          showDots
-          renderCard={(item, { active }) => (
-            <StackCard project={item.project} active={active} onDetails={() => setActiveModal(item.project)} />
-          )}
-        />
+        {tags.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter projects by technology">
+            {[ALL, ...tags].map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className="filter-chip"
+                aria-pressed={filter === tag}
+                onClick={() => setFilter(tag)}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div ref={containerRef} className="w-full">
+          <CardStack
+            key={filter}
+            items={items}
+            initialIndex={0}
+            maxVisible={7}
+            cardWidth={cardWidth}
+            cardHeight={cardHeight}
+            overlap={compact ? 0.42 : 0.32}
+            spreadDeg={compact ? 44 : 58}
+            depthPx={compact ? 90 : 140}
+            autoAdvance={!pinned}
+            loop={!pinned}
+            progress={pinned ? scrollProgress : undefined}
+            onSeek={pinned ? seek : undefined}
+            intervalMs={4200}
+            pauseOnHover
+            showDots
+            renderCard={(item, { active, offset }) => (
+              <StackCard
+                project={item.project}
+                active={active}
+                offset={offset}
+                onDetails={() => setActiveModal(item.project)}
+              />
+            )}
+          />
+        </div>
+
+        {visible.length === 0 && <p className="text-muted mt-4 text-sm">No projects match this filter yet.</p>}
       </div>
-
-      {visible.length === 0 && <p className="text-muted mt-4 text-sm">No projects match this filter yet.</p>}
 
       {activeModal && (
         <ProjectModal project={activeModal} initialIndex={0} onClose={() => setActiveModal(null)} />

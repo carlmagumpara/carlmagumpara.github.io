@@ -1394,6 +1394,19 @@ html {
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
+/* Scroll-pinned fan deck: the runway supplies scroll distance and the pin
+   stays centered while scroll progress advances the active project. */
+.project-runway {
+  position: relative;
+}
+.project-pin {
+  display: flex;
+  flex-direction: column;
+}
+.project-runway.is-pinned .project-pin {
+  position: sticky;
+  top: var(--project-pin-top, 1rem);
+}
 /* Project deck: on small screens cards stack vertically; on desktop the JS
    hook switches it to a pinned horizontal carousel driven by vertical scroll. */
 .project-deck {

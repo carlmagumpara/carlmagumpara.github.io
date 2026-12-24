@@ -140,7 +140,14 @@ export function CardIntro() {
 
     const content = document.querySelector('[data-page-content]')
     if (!content) return
-    const cards = Array.from(content.querySelectorAll<HTMLElement>('.card'))
+    // Skip cards that fill the viewport (for example the pinned projects
+    // section, whose runway is several viewports tall): dragging those around
+    // would be disorienting, and their height changes as the runway measures.
+    const cards = Array.from(content.querySelectorAll<HTMLElement>('.card')).filter(
+      (el) =>
+        !el.querySelector('.project-runway') &&
+        el.getBoundingClientRect().height <= window.innerHeight * 0.9,
+    )
     if (cards.length === 0) return
 
     const states: CardState[] = cards.map((el, index) => {
