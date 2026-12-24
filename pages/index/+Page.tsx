@@ -15,7 +15,6 @@ import { Timeline } from '../../components/Timeline'
 // Temporarily hidden: landing page visitor analytics card.
 // import { VisitorStatsCard } from '../../components/VisitorStatsCard'
 import { spotifyUrl } from '../../lib/api'
-import { buildTerminalCommands } from '../../components/TerminalCommands'
 import lastPlayed from '../../data/last-played.json'
 import { SpotifyBanner } from 'spotify-now-playing-banner'
 import 'spotify-now-playing-banner/styles.css'
@@ -25,7 +24,6 @@ export { Page }
 
 const { profile, technology, githubUsername, workExperience, projects } = config
 const roles = profile.roles?.length ? profile.roles : [profile.title]
-const terminalCommands = buildTerminalCommands(config)
 const toolCount = technology.reduce((total, group) => total + group.items.length, 0)
 const navItems = [
   { id: 'projects', label: 'Projects' },
@@ -42,7 +40,7 @@ function Page() {
     <>
       <SiteHeader items={navItems} brand={profile.firstName}>
         <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-6 pt-16 pb-10 md:pt-8 lg:px-8">
-        <Hero profile={profile} roles={roles} commands={terminalCommands} />
+        <Hero profile={profile} roles={roles} />
 
         <Reveal>
           <Card id="projects" className="scroll-mt-24">

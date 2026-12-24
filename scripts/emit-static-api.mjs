@@ -18,7 +18,7 @@ const [lastPlayed, github, config] = await Promise.all([
 
 await mkdir(apiDir, { recursive: true })
 
-// Public profile document, the file the homepage terminal's `curl` points at.
+// Public profile document served as a static JSON snapshot.
 await writeFile(
   path.join(root, 'dist', 'client', 'carl.json'),
   `${JSON.stringify(buildProfileJson(config), null, 2)}\n`
