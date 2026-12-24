@@ -4,8 +4,6 @@ import { ArrowUpRight, Images } from 'lucide-react'
 import { CardStack, type CardStackItem } from './ui/card-stack'
 import { ProjectModal, type Project } from './ProjectModal'
 
-const ALL = 'All'
-const MIN_TAG_COUNT = 2
 const PIN_MEDIA = '(min-width: 1024px) and (min-height: 600px)'
 
 // useLayoutEffect on the client (so the pinned runway is measured before
@@ -14,16 +12,6 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 
 type StackProject = CardStackItem & { project: Project }
 type ScrollMetrics = { top: number; pinTop: number; distance: number; count: number }
-
-/** Tags used by at least MIN_TAG_COUNT projects, most common first, so filters stay useful. */
-function filterTags(projects: Project[]) {
-  const counts = new Map<string, number>()
-  projects.forEach((project) => project.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1)))
-  return [...counts.entries()]
-    .filter(([, count]) => count >= MIN_TAG_COUNT)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([tag]) => tag)
-}
 
 /** Measures the container so the fan deck shrinks gracefully on small screens. */
 function useContainerWidth() {
@@ -152,25 +140,18 @@ function StackCard({
 
 /** The projects section rendered as a draggable, fanned-out card stack. */
 export function ProjectStack({ projects }: { projects: Project[] }) {
-  const [filter, setFilter] = useState(ALL)
   const [activeModal, setActiveModal] = useState<Project | null>(null)
   const [containerRef, width] = useContainerWidth()
   const canPin = useCanPin()
   const runwayRef = useRef<HTMLDivElement>(null)
   const pinRef = useRef<HTMLDivElement>(null)
   const metricsRef = useRef<ScrollMetrics | null>(null)
-  const filterRef = useRef(filter)
   // Scroll drives card transforms through a motion value, not React state.
   const scrollProgress = useMotionValue(0)
 
-  const tags = useMemo(() => filterTags(projects), [projects])
-  const visible = useMemo(
-    () => (filter === ALL ? projects : projects.filter((project) => project.tags.includes(filter))),
-    [projects, filter],
-  )
   const items = useMemo<StackProject[]>(
     () =>
-      visible.map((project) => ({
+      projects.map((project) => ({
         id: project.name,
         title: project.name,
         description: project.description,
@@ -179,10 +160,10 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
         tag: project.tags[0],
         project
       })),
-    [visible],
+    [projects],
   )
 
-  const pinned = canPin && visible.length > 1
+  const pinned = canPin && projects.length > 1
 
   // While pinned, vertical scroll across the tall runway drives the fan deck
   // from card to card. The stage stays sticky (centered in the viewport) until
@@ -192,7 +173,6 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
     const pin = pinRef.current
 
     if (!pinned || !runway || !pin) {
-      filterRef.current = filter
       scrollProgress.set(0)
       metricsRef.current = null
       if (runway) {
@@ -202,7 +182,7 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       return
     }
 
-    const count = visible.length
+    const count = projects.length
     let frame = 0
 
     const readProgress = () => {
@@ -247,23 +227,7 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       measure()
     }
 
-    const filterChanged = filterRef.current !== filter
-    filterRef.current = filter
-
     measure()
-
-    if (filterChanged) {
-      const metrics = metricsRef.current
-      if (metrics) {
-        // Start the newly filtered deck from its first project.
-        const root = document.documentElement
-        const previousBehavior = root.style.scrollBehavior
-        root.style.scrollBehavior = 'auto'
-        window.scrollTo(0, metrics.top - metrics.pinTop)
-        root.style.scrollBehavior = previousBehavior
-        readProgress()
-      }
-    }
 
     const observer = new ResizeObserver(refresh)
     observer.observe(pin)
@@ -279,7 +243,7 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       runway.style.height = ''
       runway.style.removeProperty('--project-pin-top')
     }
-  }, [pinned, filter, visible.length, scrollProgress])
+  }, [pinned, projects.length, scrollProgress])
 
   function seek(index: number) {
     if (!pinned) return
@@ -312,30 +276,10 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       <div ref={pinRef} className="project-pin">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="label-eyebrow text-label text-xs">Projects</h2>
-          <p className="text-faint text-xs" aria-live="polite">
-            Showing {visible.length} of {projects.length}
-          </p>
         </div>
-
-        {tags.length > 0 && (
-          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter projects by technology">
-            {[ALL, ...tags].map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className="filter-chip"
-                aria-pressed={filter === tag}
-                onClick={() => setFilter(tag)}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div ref={containerRef} className="w-full">
           <CardStack
-            key={filter}
             items={items}
             initialIndex={0}
             maxVisible={7}
@@ -361,8 +305,6 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
             )}
           />
         </div>
-
-        {visible.length === 0 && <p className="text-muted mt-4 text-sm">No projects match this filter yet.</p>}
       </div>
 
       {activeModal && (

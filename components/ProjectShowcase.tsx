@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Badges } from './Card'
 import { ProjectCarousel } from './ProjectCarousel'
 import { ProjectModal, type Project } from './ProjectModal'
@@ -6,8 +6,6 @@ import { TiltCard } from './TiltCard'
 
 const MAX_LINES = 3
 const READ_MORE = 'Read more'
-const ALL = 'All'
-const MIN_TAG_COUNT = 2
 
 /**
  * Description trimmed to three lines with an inline "Read more" that sits at
@@ -95,16 +93,6 @@ function ProjectDescription({ text }: { text: string }) {
       )}
     </div>
   )
-}
-
-/** Tags used by at least MIN_TAG_COUNT projects, most common first, so filters stay useful. */
-function filterTags(projects: Project[]) {
-  const counts = new Map<string, number>()
-  projects.forEach((project) => project.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1)))
-  return [...counts.entries()]
-    .filter(([, count]) => count >= MIN_TAG_COUNT)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([tag]) => tag)
 }
 
 function documentTop(el: HTMLElement) {
@@ -257,15 +245,9 @@ function useProjectDeck(deckRef: RefObject<HTMLDivElement | null>, itemsKey: unk
 /** Filterable project carousel. Desktop cards pin and slide left while scrolling; smaller screens stack vertically. */
 export function ProjectShowcase({ projects }: { projects: Project[] }) {
   const [active, setActive] = useState<{ project: Project; index: number } | null>(null)
-  const [filter, setFilter] = useState(ALL)
   const deckRef = useRef<HTMLDivElement>(null)
-  const tags = useMemo(() => filterTags(projects), [projects])
-  const visible = useMemo(
-    () => (filter === ALL ? projects : projects.filter((project) => project.tags.includes(filter))),
-    [projects, filter]
-  )
 
-  useProjectDeck(deckRef, visible)
+  useProjectDeck(deckRef, projects)
 
   if (projects.length === 0) {
     return (
@@ -280,35 +262,16 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="label-eyebrow text-label text-xs">Projects</h2>
-        <p className="text-faint text-xs" aria-live="polite">
-          Showing {visible.length} of {projects.length}
-        </p>
       </div>
-
-      {tags.length > 0 && (
-        <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter projects by technology">
-          {[ALL, ...tags].map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              className="filter-chip"
-              aria-pressed={filter === tag}
-              onClick={() => setFilter(tag)}
-            >
-              {tag}
-            </button>
-          ))}
-        </div>
-      )}
 
       <div
         ref={deckRef}
         className="project-deck"
-        style={{ '--project-count': visible.length } as CSSProperties}
+        style={{ '--project-count': projects.length } as CSSProperties}
       >
         <div className="project-stage">
           <div className="project-track">
-            {visible.map((project) => (
+            {projects.map((project) => (
               <div key={project.name} data-project-item className="project-item">
                 <TiltCard className="project-card">
                   <article className="project-card__inner grid h-full gap-4 p-4 sm:p-5">
@@ -364,8 +327,6 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
           </div>
         </div>
       </div>
-
-      {visible.length === 0 && <p className="text-muted mt-4 text-sm">No projects match this filter yet.</p>}
 
       {active && (
         <ProjectModal

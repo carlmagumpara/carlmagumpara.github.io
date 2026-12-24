@@ -107,7 +107,7 @@ function Page() {
 
               <div className="mt-3 overflow-x-auto">
                 <img
-                  src={`https://ghchart.rshah.org/fb7185/${githubUsername}`}
+                  src={`https://ghchart.rshah.org/ff0000/${githubUsername}`}
                   alt={`${profile.name} GitHub contributions chart`}
                   className="w-full max-w-none"
                   loading="lazy"
@@ -116,7 +116,7 @@ function Page() {
               <div className="mt-3 overflow-x-auto">
                 <img
                   key={String(loaderDone)}
-                  src={`https://github.pumbas.net/api/contributions/${githubUsername}?colour=FB7185`}
+                  src={`https://github.pumbas.net/api/contributions/${githubUsername}?colour=FF0000`}
                   alt={`${githubUsername}'s GitHub contributions`}
                   className="w-full"
                 />
