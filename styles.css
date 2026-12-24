@@ -547,8 +547,8 @@ h1, h2, h3, h4, h5, h6 {
 /* Monogram: an inline SVG inks itself on in the theme's current ink colour. */
 .loader-mark {
   display: block;
-  width: 9.5rem;
-  height: 9.5rem;
+  width: clamp(14rem, 38vw, 22rem);
+  height: clamp(14rem, 38vw, 22rem);
   color: var(--base-content);
   overflow: visible;
 }
