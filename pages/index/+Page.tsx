@@ -50,7 +50,7 @@ function Page() {
 
         <Reveal variant="left">
           <Card id="skills" className="scroll-mt-24">
-            <Eyebrow>Stack &amp; Tools</Eyebrow>
+            <Eyebrow size="lg">Stack &amp; Tools</Eyebrow>
             <p className="text-muted mb-4 text-sm">
               {toolCount}+ tools across {technology.length} areas, from backend and frontend to mobile and databases.
             </p>
@@ -60,7 +60,7 @@ function Page() {
 
         <Reveal variant="right">
           <Card id="about" className="scroll-mt-24">
-            <Eyebrow>About</Eyebrow>
+            <Eyebrow size="lg">About</Eyebrow>
             <div className="grid gap-6 md:grid-cols-[10rem_1fr] md:gap-8">
               <div className="relative mx-auto w-36 md:mx-0 md:w-40">
                 <img
@@ -138,7 +138,7 @@ function Page() {
 
         <Reveal variant="scale">
           <Card id="contact" className="scroll-mt-24">
-            <Eyebrow>Get in touch</Eyebrow>
+            <Eyebrow size="lg">Get in touch</Eyebrow>
             <p className="text-muted mt-1 text-sm">
               Have a project in mind or just want to say hi? Send a message and I&apos;ll get back to you.
             </p>

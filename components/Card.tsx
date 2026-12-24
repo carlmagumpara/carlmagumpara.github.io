@@ -16,8 +16,18 @@ export function Card({
   )
 }
 
-export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <h2 className="label-eyebrow text-label mb-4 text-xs">{children}</h2>
+export function Eyebrow({
+  children,
+  size = 'md'
+}: {
+  children: React.ReactNode
+  size?: 'md' | 'lg'
+}) {
+  return (
+    <h2 className={`label-eyebrow text-label mb-4 ${size === 'lg' ? 'text-base' : 'text-xs'}`}>
+      {children}
+    </h2>
+  )
 }
 
 export function GroupLabel({ children }: { children: React.ReactNode }) {

@@ -252,7 +252,7 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
   if (projects.length === 0) {
     return (
       <>
-        <h2 className="label-eyebrow text-label mb-4 text-xs">Projects</h2>
+        <h2 className="label-eyebrow text-label mb-4 text-base">Projects</h2>
         <p className="text-muted text-sm">Projects coming soon — check back shortly.</p>
       </>
     )
@@ -261,7 +261,7 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="label-eyebrow text-label text-xs">Projects</h2>
+        <h2 className="label-eyebrow text-label text-base">Projects</h2>
       </div>
 
       <div
