@@ -26,7 +26,7 @@ function resolveDark(mode: ThemeMode): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   // Start from the system default on both server and client so hydration stays
   // stable; the inline head script has already applied the real theme before
   // first paint, and this effect syncs the control right after mount.
@@ -93,7 +93,7 @@ export function ThemeToggle() {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="theme-toggle cursor-pointer"
+        className={`theme-toggle cursor-pointer${compact ? ' theme-toggle--compact' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Theme: ${current.label}`}
@@ -101,11 +101,15 @@ export function ThemeToggle() {
         onClick={() => setOpen((value) => !value)}
       >
         <CurrentIcon className="h-4 w-4" aria-hidden="true" />
-        <span>{current.label}</span>
-        <FiChevronDown
-          className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
-          aria-hidden="true"
-        />
+        {!compact && (
+          <>
+            <span>{current.label}</span>
+            <FiChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </>
+        )}
       </button>
 
       {open && (

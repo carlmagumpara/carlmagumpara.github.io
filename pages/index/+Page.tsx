@@ -40,9 +40,8 @@ function Page() {
 
   return (
     <>
-      <SiteHeader items={navItems} brand={profile.firstName} />
-
-      <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-6 pt-16 pb-10 md:px-0">
+      <SiteHeader items={navItems} brand={profile.firstName}>
+        <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-6 pt-16 pb-10 md:pt-8 lg:px-8">
         <Hero profile={profile} roles={roles} commands={terminalCommands} />
 
         <Reveal>
@@ -208,8 +207,9 @@ function Page() {
 
         <footer className="text-muted pt-4 pb-8 text-center text-sm">
           Designed &amp; built by {profile.name} · © {new Date().getFullYear()}
-        </footer>
-      </main>
+          </footer>
+        </main>
+      </SiteHeader>
     </>
   )
 }

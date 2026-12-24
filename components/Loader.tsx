@@ -64,7 +64,10 @@ export function Loader({ onDone }: LoaderProps) {
     if (!leaving) return
 
     const mark = visualRef.current?.querySelector<HTMLElement>('.loader-mark')
-    const slot = document.querySelector<HTMLElement>('[data-brand-slot]')
+    // The header renders one slot per layout; pick the one currently visible.
+    const slot = Array.from(document.querySelectorAll<HTMLElement>('[data-brand-slot]')).find(
+      (element) => element.getClientRects().length > 0
+    )
 
     if (!mark || !slot) {
       const timer = window.setTimeout(() => setRemoved(true), EXIT_DURATION)
