@@ -10,6 +10,7 @@ import { useLoaderDone } from '../../components/LoaderContext'
 import { ProjectStack } from '../../components/ProjectStack'
 import { Reveal } from '../../components/Reveal'
 import { SiteHeader } from '../../components/SiteHeader'
+import { ScrollToTop } from '../../components/ScrollToTop'
 import { SkillsGrid } from '../../components/SkillsGrid'
 import { Timeline } from '../../components/Timeline'
 // Temporarily hidden: landing page visitor analytics card.
@@ -207,6 +208,7 @@ function Page() {
           Designed &amp; built by {profile.name} · © {new Date().getFullYear()}
           </footer>
         </main>
+        <ScrollToTop />
       </SiteHeader>
     </>
   )
