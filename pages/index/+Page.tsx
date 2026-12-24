@@ -42,7 +42,7 @@ function Page() {
     <>
       <SiteHeader items={navItems} brand={profile.firstName} />
 
-      <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-6 pb-10 md:px-0">
+      <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-6 pt-16 pb-10 md:px-0">
         <Hero profile={profile} roles={roles} commands={terminalCommands} />
 
         <Reveal>
@@ -112,7 +112,7 @@ function Page() {
                 <img
                   src={`https://ghchart.rshah.org/fb7185/${githubUsername}`}
                   alt={`${profile.name} GitHub contributions chart`}
-                  className="max-w-none"
+                  className="w-full max-w-none"
                   loading="lazy"
                 />
               </div>
@@ -121,6 +121,7 @@ function Page() {
                   key={String(loaderDone)}
                   src={`https://github.pumbas.net/api/contributions/${githubUsername}?colour=FB7185`}
                   alt={`${githubUsername}'s GitHub contributions`}
+                  className="w-full"
                 />
               </div>
               <a href={profile.github} target="_blank" rel="noreferrer" className="link-brand mt-3 text-sm font-semibold">

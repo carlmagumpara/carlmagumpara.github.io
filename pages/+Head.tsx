@@ -4,9 +4,8 @@ const themeInit = `
 (function () {
   try {
     var saved = localStorage.getItem('theme');
-    var useDark = saved
-      ? saved === 'dark'
-      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var useDark = saved === 'dark' || (saved !== 'light' && prefersDark);
     document.documentElement.classList.toggle('dark', useDark);
   } catch (_) {}
 })();

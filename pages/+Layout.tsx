@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { Loader } from '../components/Loader'
 import { LoaderContext } from '../components/LoaderContext'
-import { ThemeToggle } from '../components/ThemeToggle'
 import { ZoomEffects } from '../components/ZoomEffects'
 import { FloatingHearts } from '../components/FloatingHearts'
 import { LiveCursors } from '../components/LiveCursors'
@@ -28,10 +27,6 @@ function Layout({ children }: { children: React.ReactNode }) {
         <AnalyticsTracker />
         <Loader onDone={handleLoaderDone} />
         <ZoomEffects />
-        {/* The theme toggle stays in the top-right control cluster. */}
-        <div className="fixed top-4 right-4 z-50 sm:top-6 sm:right-6">
-          <ThemeToggle />
-        </div>
         <LiveCursors />
         <NeonCursor />
         <CardIntro />

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { FiMenu, FiX } from 'react-icons/fi'
 import { InkLogo } from './InkLogo'
+import { ThemeToggle } from './ThemeToggle'
 
 type NavItem = { id: string; label: string }
 
 /**
- * Sticky top bar. The link for the section currently in view is highlighted,
+ * Fixed top bar. The link for the section currently in view is highlighted,
  * and on small screens the links collapse into a menu button.
  */
 export function SiteHeader({ items, brand }: { items: NavItem[]; brand: string }) {
@@ -58,9 +59,9 @@ export function SiteHeader({ items, brand }: { items: NavItem[]; brand: string }
   }, [menuOpen])
 
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-base-200" data-scrolled={scrolled}>
+    <header className="site-header fixed top-0 left-0 right-0 z-40 border-b border-base-200" data-scrolled={scrolled}>
       <span className="scroll-progress" aria-hidden="true" />
-      <nav aria-label="Primary" className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-6 pr-20 md:px-0 md:pr-24">
+      <nav aria-label="Primary" className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-6 md:px-0">
         <a href="#top" className="flex items-center gap-2 font-bold tracking-tight" aria-label={`${brand} home`}>
           <span className="brand-slot" data-brand-slot>
             <InkLogo finished strokeWidth={64} className="brand-mark" />
@@ -83,9 +84,13 @@ export function SiteHeader({ items, brand }: { items: NavItem[]; brand: string }
           ))}
         </ul>
 
+        <div className="ml-auto md:ml-2">
+          <ThemeToggle />
+        </div>
+
         <button
           type="button"
-          className="nav-toggle ml-auto flex h-10 w-10 items-center justify-center rounded-full md:hidden"
+          className="nav-toggle flex h-10 w-10 items-center justify-center rounded-full md:hidden"
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}

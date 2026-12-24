@@ -46,16 +46,22 @@ export function ProjectModal({
   // Lock page scrolling, move focus into the dialog, and restore it on close.
   useEffect(() => {
     const body = document.body
+    const root = document.documentElement
     const previousOverflow = body.style.overflow
+    const previousRootOverflow = root.style.overflow
     const previousPadding = body.style.paddingRight
     const previouslyFocused = document.activeElement as HTMLElement | null
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth
+    const scrollbar = window.innerWidth - root.clientWidth
 
+    // Lock both the root and body: html has overflow-x hidden, so hiding only
+    // the body does not stop the page from scrolling in every browser.
+    root.style.overflow = 'hidden'
     body.style.overflow = 'hidden'
     if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`
     closeRef.current?.focus()
 
     return () => {
+      root.style.overflow = previousRootOverflow
       body.style.overflow = previousOverflow
       body.style.paddingRight = previousPadding
       previouslyFocused?.focus?.()
