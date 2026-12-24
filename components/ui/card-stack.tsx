@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import { SquareArrowOutUpRight } from "lucide-react";
 
 function cn(...classes: Array<string | undefined | null | false>) {
@@ -63,10 +69,10 @@ export type CardStackProps<T extends CardStackItem> = {
 
   /**
    * Controlled continuous position in item index space (0..items.length-1).
-   * When provided the deck follows this value instead of its internal index,
-   * which is what lets scroll drive the fan card by card.
+   * Animated directly through motion values so scrolling never re-renders the
+   * deck; React only updates when the rounded active index changes.
    */
-  progress?: number;
+  progress?: MotionValue<number>;
 
   /** Called when the user asks for a specific index (dots, drag, keyboard). */
   onSeek?: (index: number) => void;
@@ -77,9 +83,15 @@ export type CardStackProps<T extends CardStackItem> = {
   /** Custom renderer (optional) */
   renderCard?: (
     item: T,
-    state: { active: boolean; offset: number },
+    state: { active: boolean; offset: number | MotionValue<number> },
   ) => React.ReactNode;
 };
+
+function circularDistance(a: number, b: number, len: number) {
+  if (len <= 1) return 0;
+  const diff = Math.abs(a - b) % len;
+  return Math.min(diff, len - diff);
+}
 
 function clampProgress(value: number, len: number) {
   if (len <= 1) return 0;
@@ -151,10 +163,13 @@ export function CardStack<T extends CardStackItem>({
 }: CardStackProps<T>) {
   const reduceMotion = useReducedMotion();
   const len = items.length;
-  const controlled = typeof progress === "number" && Number.isFinite(progress);
+  const controlled = progress != null;
 
   const [active, setActive] = React.useState(() =>
     wrapIndex(initialIndex, len),
+  );
+  const [motionActive, setMotionActive] = React.useState(() =>
+    progress ? Math.round(clampProgress(progress.get(), len)) : 0,
   );
   const [hovering, setHovering] = React.useState(false);
 
@@ -163,15 +178,24 @@ export function CardStack<T extends CardStackItem>({
     setActive((a) => wrapIndex(a, len));
   }, [len]);
 
+  // Only notify React when the rounded active index changes; the fractional
+  // motion stays in the motion value and drives transforms off the render path.
+  React.useEffect(() => {
+    if (!progress) return;
+    const sync = (value: number) => {
+      const nextIndex = Math.round(clampProgress(value, len));
+      setMotionActive((previous) => (previous === nextIndex ? previous : nextIndex));
+    };
+    sync(progress.get());
+    return progress.on("change", sync);
+  }, [progress, len]);
+
   const onChangeRef = React.useRef(onChangeIndex);
   onChangeRef.current = onChangeIndex;
   const onSeekRef = React.useRef(onSeek);
   onSeekRef.current = onSeek;
 
-  const position = controlled ? clampProgress(progress, len) : active;
-  const current = controlled
-    ? Math.min(len - 1, Math.max(0, Math.round(position)))
-    : active;
+  const current = controlled ? motionActive : active;
 
   React.useEffect(() => {
     if (!len) return;
@@ -291,39 +315,11 @@ export function CardStack<T extends CardStackItem>({
             perspective: `${perspectivePx}px`,
           }}
         >
-          <AnimatePresence initial={false}>
-            {items.map((item, i) => {
-              const off = controlled
-                ? wrappedOffset(i, position, len)
-                : signedOffset(i, active, len, loop);
-              const abs = Math.abs(off);
-              const visible = abs <= maxOffset;
-
-              // hide far-away cards cleanly
-              if (!visible) return null;
-
-              // fan geometry
-              const rotateZ = off * stepDeg;
-              const x = off * cardSpacing;
-              const y = abs * 10; // subtle arc-down feel
-              const z = -abs * depthPx;
-
+          {controlled && progress ? (
+            items.map((item, i) => {
+              const distance = circularDistance(i, current, len);
+              if (distance > maxOffset) return null;
               const isActive = i === current;
-              // 1 at the centered card, 0 once a card is a full step away.
-              // Integer steps match the original active/inactive values, while
-              // fractional scroll positions interpolate smoothly between them.
-              const focus = Math.max(0, 1 - Math.min(1, abs));
-
-              const scale = inactiveScale + (activeScale - inactiveScale) * focus;
-              const lift = -activeLiftPx * focus;
-
-              const rotateX = tiltXDeg * (1 - focus);
-
-              // Keep the active card above the rest of the fan even mid-step,
-              // when the card it is transitioning from may be slightly closer.
-              const zIndex = isActive ? 1000 : 100 - abs;
-
-              // drag only on the active card
               const dragProps = isActive
                 ? {
                     drag: "x" as const,
@@ -337,8 +333,6 @@ export function CardStack<T extends CardStackItem>({
                       const travel = info.offset.x;
                       const v = info.velocity.x;
                       const threshold = Math.min(160, cardWidth * 0.22);
-
-                      // swipe logic
                       if (travel > threshold || v > 650) prev();
                       else if (travel < -threshold || v < -650) next();
                     },
@@ -346,59 +340,136 @@ export function CardStack<T extends CardStackItem>({
                 : {};
 
               return (
-                <motion.div
+                <ControlledFanCard
                   key={item.id}
-                  className={cn(
-                    "absolute bottom-0 rounded-2xl border-4 border-black/10 dark:border-white/10 overflow-hidden shadow-xl",
-                    "will-change-transform select-none",
-                    isActive
-                      ? "cursor-grab active:cursor-grabbing"
-                      : "cursor-pointer",
-                  )}
-                  style={{
-                    width: cardWidth,
-                    height: cardHeight,
-                    zIndex,
-                  }}
-                  initial={
-                    reduceMotion
-                      ? false
-                      : {
-                          opacity: 0,
-                          y: y + 40,
-                          x,
-                          z,
-                          rotateZ,
-                          rotateX,
-                          scale,
-                        }
-                  }
-                  animate={{
-                    opacity: 1,
-                    x,
-                    y: y + lift,
-                    z,
-                    rotateZ,
-                    rotateX,
-                    scale,
-                  }}
-                  transition={{
-                    type: "spring",
-                    stiffness: springStiffness,
-                    damping: springDamping,
-                  }}
-                  onClick={() => seekToIndex(i)}
-                  {...dragProps}
-                >
-                  {renderCard ? (
-                    renderCard(item, { active: isActive, offset: off })
-                  ) : (
-                    <DefaultFanCard item={item} active={isActive} />
-                  )}
-                </motion.div>
+                  item={item}
+                  index={i}
+                  len={len}
+                  position={progress}
+                  maxOffset={maxOffset}
+                  cardWidth={cardWidth}
+                  cardHeight={cardHeight}
+                  cardSpacing={cardSpacing}
+                  stepDeg={stepDeg}
+                  depthPx={depthPx}
+                  tiltXDeg={tiltXDeg}
+                  activeLiftPx={activeLiftPx}
+                  activeScale={activeScale}
+                  inactiveScale={inactiveScale}
+                  zIndex={isActive ? 1000 : 100 - distance}
+                  isActive={isActive}
+                  dragProps={dragProps}
+                  onSelect={() => seekToIndex(i)}
+                  renderCard={renderCard}
+                />
               );
-            })}
-          </AnimatePresence>
+            })
+          ) : (
+            <AnimatePresence initial={false}>
+              {items.map((item, i) => {
+                const off = signedOffset(i, active, len, loop);
+                const abs = Math.abs(off);
+                const visible = abs <= maxOffset;
+
+                // hide far-away cards cleanly
+                if (!visible) return null;
+
+                // fan geometry
+                const rotateZ = off * stepDeg;
+                const x = off * cardSpacing;
+                const y = abs * 10; // subtle arc-down feel
+                const z = -abs * depthPx;
+
+                const isActive = i === current;
+                // 1 at the centered card, 0 once a card is a full step away.
+                const focus = Math.max(0, 1 - Math.min(1, abs));
+
+                const scale = inactiveScale + (activeScale - inactiveScale) * focus;
+                const lift = -activeLiftPx * focus;
+
+                const rotateX = tiltXDeg * (1 - focus);
+
+                // Keep the active card above the rest of the fan even mid-step,
+                // when the card it is transitioning from may be slightly closer.
+                const zIndex = isActive ? 1000 : 100 - abs;
+
+                // drag only on the active card
+                const dragProps = isActive
+                  ? {
+                      drag: "x" as const,
+                      dragConstraints: { left: 0, right: 0 },
+                      dragElastic: 0.18,
+                      onDragEnd: (
+                        _e: unknown,
+                        info: { offset: { x: number }; velocity: { x: number } },
+                      ) => {
+                        if (reduceMotion) return;
+                        const travel = info.offset.x;
+                        const v = info.velocity.x;
+                        const threshold = Math.min(160, cardWidth * 0.22);
+
+                        // swipe logic
+                        if (travel > threshold || v > 650) prev();
+                        else if (travel < -threshold || v < -650) next();
+                      },
+                    }
+                  : {};
+
+                return (
+                  <motion.div
+                    key={item.id}
+                    className={cn(
+                      "absolute bottom-0 rounded-2xl border-4 border-black/10 dark:border-white/10 overflow-hidden shadow-xl",
+                      "will-change-transform select-none",
+                      isActive
+                        ? "cursor-grab active:cursor-grabbing"
+                        : "cursor-pointer",
+                    )}
+                    style={{
+                      width: cardWidth,
+                      height: cardHeight,
+                      zIndex,
+                    }}
+                    initial={
+                      reduceMotion
+                        ? false
+                        : {
+                            opacity: 0,
+                            y: y + 40,
+                            x,
+                            z,
+                            rotateZ,
+                            rotateX,
+                            scale,
+                          }
+                    }
+                    animate={{
+                      opacity: 1,
+                      x,
+                      y: y + lift,
+                      z,
+                      rotateZ,
+                      rotateX,
+                      scale,
+                    }}
+                    transition={{
+                      type: "spring",
+                      stiffness: springStiffness,
+                      damping: springDamping,
+                    }}
+                    onClick={() => seekToIndex(i)}
+                    {...dragProps}
+                  >
+                    {renderCard ? (
+                      renderCard(item, { active: isActive, offset: off })
+                    ) : (
+                      <DefaultFanCard item={item} active={isActive} />
+                    )}
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          )}
         </div>
       </div>
 
@@ -439,6 +510,115 @@ export function CardStack<T extends CardStackItem>({
         </div>
       ) : null}
     </div>
+  );
+}
+
+type FanDragProps = {
+  drag?: "x";
+  dragConstraints?: { left: number; right: number };
+  dragElastic?: number;
+  onDragEnd?: (
+    event: unknown,
+    info: { offset: { x: number }; velocity: { x: number } },
+  ) => void;
+};
+
+/**
+ * Scroll-driven fan card. Every transform is derived from the shared position
+ * motion value, so scrolling updates styles directly without React renders or
+ * spring lag.
+ */
+function ControlledFanCard<T extends CardStackItem>({
+  item,
+  index,
+  len,
+  position,
+  maxOffset,
+  cardWidth,
+  cardHeight,
+  cardSpacing,
+  stepDeg,
+  depthPx,
+  tiltXDeg,
+  activeLiftPx,
+  activeScale,
+  inactiveScale,
+  zIndex,
+  isActive,
+  dragProps,
+  onSelect,
+  renderCard,
+}: {
+  item: T;
+  index: number;
+  len: number;
+  position: MotionValue<number>;
+  maxOffset: number;
+  cardWidth: number;
+  cardHeight: number;
+  cardSpacing: number;
+  stepDeg: number;
+  depthPx: number;
+  tiltXDeg: number;
+  activeLiftPx: number;
+  activeScale: number;
+  inactiveScale: number;
+  zIndex: number;
+  isActive: boolean;
+  dragProps: FanDragProps;
+  onSelect: () => void;
+  renderCard?: (
+    item: T,
+    state: { active: boolean; offset: number | MotionValue<number> },
+  ) => React.ReactNode;
+}) {
+  const off = useTransform(position, (value) => wrappedOffset(index, value, len));
+  const abs = useTransform(off, (value) => Math.abs(value));
+  const x = useTransform(off, (value) => value * cardSpacing);
+  const rotateZ = useTransform(off, (value) => value * stepDeg);
+  const z = useTransform(abs, (value) => -value * depthPx);
+  const focus = useTransform(abs, (value) => Math.max(0, 1 - Math.min(1, value)));
+  const yBase = useTransform(abs, (value) => value * 10);
+  const lift = useTransform(focus, (value) => -activeLiftPx * value);
+  const y = useTransform(() => yBase.get() + lift.get());
+  const scale = useTransform(
+    focus,
+    (value) => inactiveScale + (activeScale - inactiveScale) * value,
+  );
+  const rotateX = useTransform(focus, (value) => tiltXDeg * (1 - value));
+  // Fade the last half-step at the edge of the mounted window.
+  const opacity = useTransform(abs, (value) =>
+    Math.max(0, Math.min(1, (maxOffset + 0.5 - value) / 0.5)),
+  );
+
+  return (
+    <motion.div
+      className={cn(
+        "absolute bottom-0 rounded-2xl border-4 border-black/10 dark:border-white/10 overflow-hidden shadow-xl",
+        "will-change-transform select-none",
+        isActive ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
+      )}
+      style={{
+        width: cardWidth,
+        height: cardHeight,
+        zIndex,
+        x,
+        y,
+        z,
+        rotateZ,
+        rotateX,
+        scale,
+        opacity,
+      }}
+      onClick={onSelect}
+      {...dragProps}
+    >
+      {renderCard ? (
+        renderCard(item, { active: isActive, offset: off })
+      ) : (
+        <DefaultFanCard item={item} active={isActive} />
+      )}
+    </motion.div>
   );
 }
 

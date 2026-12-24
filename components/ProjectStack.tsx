@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import { ArrowUpRight, Images } from 'lucide-react'
 import { CardStack, type CardStackItem } from './ui/card-stack'
 import { ProjectModal, type Project } from './ProjectModal'
@@ -12,7 +13,7 @@ const PIN_MEDIA = '(min-width: 1024px) and (min-height: 600px)'
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 type StackProject = CardStackItem & { project: Project }
-type ScrollMetrics = { pinTop: number; distance: number; count: number }
+type ScrollMetrics = { top: number; pinTop: number; distance: number; count: number }
 
 /** Tags used by at least MIN_TAG_COUNT projects, most common first, so filters stay useful. */
 function filterTags(projects: Project[]) {
@@ -70,22 +71,31 @@ function StackCard({
 }: {
   project: Project
   active: boolean
-  offset: number
+  offset: number | MotionValue<number>
   onDetails: () => void
 }) {
   const image = project.images[0]
   const extraShots = Math.max(0, project.images.length - 1)
   // Shift the screenshot opposite to the card's travel for a parallax layer.
-  const parallax = Math.max(-16, Math.min(16, -offset * 8))
+  // In scroll mode `offset` is a motion value, so this updates without renders.
+  const staticOffset = useMotionValue(typeof offset === 'number' ? offset : 0)
+  useEffect(() => {
+    if (typeof offset === 'number') staticOffset.set(offset)
+  }, [offset, staticOffset])
+  const offsetSource = typeof offset === 'number' ? staticOffset : offset
+  const imageTransform = useTransform(offsetSource, (value) => {
+    const parallax = Math.max(-16, Math.min(16, -value * 8))
+    return `translate3d(${parallax.toFixed(2)}px, 0, 0) scale(1.08)`
+  })
 
   return (
     <div className="relative h-full w-full bg-base-200 text-left">
       {image ? (
-        <img
+        <motion.img
           src={image}
           alt={`${project.name} screenshot`}
           className="pointer-events-none h-full w-full object-cover object-top"
-          style={{ transform: `translate3d(${parallax.toFixed(2)}px, 0, 0) scale(1.08)` }}
+          style={{ transform: imageTransform }}
           draggable={false}
           loading="eager"
         />
@@ -150,7 +160,8 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
   const pinRef = useRef<HTMLDivElement>(null)
   const metricsRef = useRef<ScrollMetrics | null>(null)
   const filterRef = useRef(filter)
-  const [scrollProgress, setScrollProgress] = useState(0)
+  // Scroll drives card transforms through a motion value, not React state.
+  const scrollProgress = useMotionValue(0)
 
   const tags = useMemo(() => filterTags(projects), [projects])
   const visible = useMemo(
@@ -182,7 +193,7 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
 
     if (!pinned || !runway || !pin) {
       filterRef.current = filter
-      setScrollProgress(0)
+      scrollProgress.set(0)
       metricsRef.current = null
       if (runway) {
         runway.style.height = ''
@@ -197,11 +208,9 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
     const readProgress = () => {
       const metrics = metricsRef.current
       if (!metrics) return
-      const runwayTop = runway.getBoundingClientRect().top + window.scrollY
-      const raw = (window.scrollY - (runwayTop - metrics.pinTop)) / metrics.distance
+      const raw = (window.scrollY - (metrics.top - metrics.pinTop)) / metrics.distance
       const clamped = Math.min(1, Math.max(0, raw))
-      const next = clamped * (metrics.count - 1)
-      setScrollProgress((previous) => (Math.abs(previous - next) < 0.0005 ? previous : next))
+      scrollProgress.set(clamped * (metrics.count - 1))
     }
 
     const measure = () => {
@@ -213,6 +222,8 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       const pinTop = Math.max(8, Math.round((viewportH - pinHeight) / 2))
       runway.style.setProperty('--project-pin-top', `${pinTop}px`)
       metricsRef.current = {
+        // Cache document coordinates so scroll frames never read layout.
+        top: runway.getBoundingClientRect().top + window.scrollY,
         pinTop,
         distance: Math.max(1, height - pinHeight),
         count,
@@ -245,11 +256,10 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       const metrics = metricsRef.current
       if (metrics) {
         // Start the newly filtered deck from its first project.
-        const runwayTop = runway.getBoundingClientRect().top + window.scrollY
         const root = document.documentElement
         const previousBehavior = root.style.scrollBehavior
         root.style.scrollBehavior = 'auto'
-        window.scrollTo(0, runwayTop - metrics.pinTop)
+        window.scrollTo(0, metrics.top - metrics.pinTop)
         root.style.scrollBehavior = previousBehavior
         readProgress()
       }
@@ -269,17 +279,15 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       runway.style.height = ''
       runway.style.removeProperty('--project-pin-top')
     }
-  }, [pinned, filter, visible.length])
+  }, [pinned, filter, visible.length, scrollProgress])
 
   function seek(index: number) {
     if (!pinned) return
-    const runway = runwayRef.current
     const metrics = metricsRef.current
-    if (!runway || !metrics) return
+    if (!metrics) return
     const bounded = Math.min(metrics.count - 1, Math.max(0, index))
-    const runwayTop = runway.getBoundingClientRect().top + window.scrollY
     const top =
-      runwayTop - metrics.pinTop + (bounded / Math.max(1, metrics.count - 1)) * metrics.distance
+      metrics.top - metrics.pinTop + (bounded / Math.max(1, metrics.count - 1)) * metrics.distance
     window.scrollTo({ top, behavior: 'smooth' })
   }
 
