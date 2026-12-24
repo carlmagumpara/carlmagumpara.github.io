@@ -7,7 +7,7 @@ import { GitHubFollowers } from '../../components/GitHubFollowers'
 import { Hero } from '../../components/Hero'
 import { LocalTime } from '../../components/LocalTime'
 import { useLoaderDone } from '../../components/LoaderContext'
-import { ProjectShowcase } from '../../components/ProjectShowcase'
+import { ProjectStack } from '../../components/ProjectStack'
 import { Reveal } from '../../components/Reveal'
 import { SiteHeader } from '../../components/SiteHeader'
 import { SkillsGrid } from '../../components/SkillsGrid'
@@ -44,7 +44,7 @@ function Page() {
 
         <Reveal>
           <Card id="projects" className="scroll-mt-24">
-            <ProjectShowcase projects={projects} />
+            <ProjectStack projects={projects} />
           </Card>
         </Reveal>
 

@@ -23,22 +23,22 @@ export function ProjectCarousel({
   }
 
   return (
-    <div className="mt-3">
-      <div className="bg-base-200 relative overflow-hidden rounded-lg border border-base-200">
+    <div className="project-media mt-3 lg:mt-0">
+      <div className="project-media__frame relative overflow-hidden rounded-lg border border-base-200">
         {onImageClick ? (
           <button
             type="button"
             onClick={() => onImageClick(index)}
             title={`Open ${name} screenshot in full view`}
             aria-label={`Open ${name} screenshot ${index + 1} of ${count} in full view`}
-            className="block w-full cursor-zoom-in"
+            className="project-media__shot block h-full w-full cursor-zoom-in"
           >
             <img
               key={images[index]}
               src={images[index]}
               alt={`${name} screenshot ${index + 1} of ${count}`}
               loading="lazy"
-              className="h-auto w-full"
+              className="project-media__image"
             />
           </button>
         ) : (
@@ -47,7 +47,7 @@ export function ProjectCarousel({
             src={images[index]}
             alt={`${name} screenshot ${index + 1} of ${count}`}
             loading="lazy"
-            className="h-auto w-full"
+            className="project-media__image"
           />
         )}
         {overlay && (

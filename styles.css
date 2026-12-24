@@ -55,7 +55,9 @@ html {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   background-color: var(--page-bg);
-  overflow-x: hidden;
+  /* `clip` keeps horizontal overflow contained without turning the page into
+     a scroll container, which would break position: sticky descendants. */
+  overflow-x: clip;
 }
 
 body {
@@ -63,7 +65,7 @@ body {
   background-color: var(--page-bg);
   color: var(--base-content);
   transition: background-color 0.2s ease, color 0.2s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Dark theme: subtle neutral lift at the top, settling into near-black. */
@@ -1392,22 +1394,124 @@ html {
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
-/* The grid remounts on every filter change, so cards rise in one after another.
-   `backwards` fill releases the transform afterwards, which keeps the tilt working. */
-@media (prefers-reduced-motion: no-preference) {
-  .project-item {
-    animation: project-item-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-    animation-delay: calc(var(--card-i, 0) * 55ms);
+/* Project deck: on small screens cards stack vertically; on desktop the JS
+   hook switches it to a pinned horizontal carousel driven by vertical scroll. */
+.project-deck {
+  display: block;
+}
+.project-stage {
+  min-width: 0;
+}
+.project-track {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.project-item {
+  min-width: 0;
+}
+.project-card {
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--base-content) 10%, transparent);
+  border-radius: 1rem;
+  background-color: var(--base-100);
+  box-shadow: var(--card-shadow);
+}
+.project-media__frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1920 / 911;
+  border: 1px solid var(--base-200);
+  border-radius: 0.5rem;
+  background-color: var(--base-200);
+}
+.project-media__shot {
+  height: 100%;
+}
+.project-media__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center;
+  /* Vertical flow fallback progress: 0 before entry, 1 after exit. */
+  transform: translate3d(0, calc((var(--project-progress, 0.5) - 0.5) * 6%), 0) scale(1.08);
+}
+.project-copy,
+.project-card__footer {
+  transform: translate3d(0, calc((0.5 - var(--project-progress, 0.5)) * 10px), 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-media__image,
+  .project-copy,
+  .project-card__footer {
+    transform: none;
   }
 }
-@keyframes project-item-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
+@media (min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .project-deck[data-deck-mode='carousel'] {
+    --project-step: 60vh;
+    height: calc(var(--project-count, 1) * var(--project-step) + var(--project-stage-height, 20rem));
   }
-  to {
-    opacity: 1;
-    transform: none;
+  .project-deck[data-deck-mode='carousel'] .project-stage {
+    position: sticky;
+    top: max(1rem, calc((100vh - var(--project-stage-height, 38rem)) / 2));
+    overflow: hidden;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-track {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    will-change: transform;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-item {
+    flex: 0 0 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-item .project-card {
+    flex: 1;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-item .project-card__inner {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    gap: 1rem 1.5rem;
+    padding: 1.25rem;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-media {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: stretch;
+    margin-top: 0;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-copy {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-copy h3 {
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-card__footer {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    align-items: center;
+    justify-content: flex-end;
+    max-width: 22rem;
+  }
+  .project-deck[data-deck-mode='carousel'] .project-media__image {
+    transform: translate3d(calc((var(--project-progress, 0.5) - 0.5) * 8%), 0, 0) scale(1.1);
+  }
+  .project-deck[data-deck-mode='carousel'] .project-copy,
+  .project-deck[data-deck-mode='carousel'] .project-card__footer {
+    transform: translate3d(calc((0.5 - var(--project-progress, 0.5)) * 16px), 0, 0);
   }
 }
 

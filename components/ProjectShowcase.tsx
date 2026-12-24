@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Badges } from './Card'
 import { ProjectCarousel } from './ProjectCarousel'
 import { ProjectModal, type Project } from './ProjectModal'
@@ -107,15 +107,165 @@ function filterTags(projects: Project[]) {
     .map(([tag]) => tag)
 }
 
-/** Filterable project grid. Each card tilts slightly on pointer hover, and "Details" opens the full dialog. */
+function documentTop(el: HTMLElement) {
+  let top = 0
+  let node: HTMLElement | null = el
+  while (node) {
+    top += node.offsetTop
+    node = node.offsetParent as HTMLElement | null
+  }
+  return top
+}
+
+function clamp01(value: number) {
+  return Math.min(1, Math.max(0, value))
+}
+
+/**
+ * Drives the pinned project carousel. On desktop the deck sits inside a tall
+ * scroll track and vertical scroll slides the card row left; each card gets
+ * its own `--project-progress` for content parallax. On smaller screens (or
+ * reduced motion) the cards stay a plain vertical stack with entry parallax.
+ */
+function useProjectDeck(deckRef: RefObject<HTMLDivElement | null>, itemsKey: unknown) {
+  useEffect(() => {
+    const current = deckRef.current
+    if (!current) return
+    const deck: HTMLDivElement = current
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const trackNode = deck.querySelector<HTMLElement>('.project-track')
+    const stageNode = deck.querySelector<HTMLElement>('.project-stage')
+    if (!trackNode || !stageNode) return
+    const track: HTMLElement = trackNode
+    const stage: HTMLElement = stageNode
+    const items = Array.from(track.querySelectorAll<HTMLElement>('[data-project-item]'))
+    if (items.length === 0) return
+
+    // Keep in sync with the carousel media query in styles.css.
+    const carouselQuery = window.matchMedia('(min-width: 1024px) and (min-height: 560px)')
+    let tops: number[] = []
+    let heights: number[] = []
+    let deckTop = 0
+    let pinOffset = 0
+    let step = 0
+    let carousel = false
+    let frame = 0
+
+    function setInert(item: HTMLElement, inert: boolean) {
+      if (item.hasAttribute('inert') === inert) return
+      if (inert) item.setAttribute('inert', '')
+      else item.removeAttribute('inert')
+    }
+
+    function measure() {
+      carousel = carouselQuery.matches
+      if (carousel) {
+        deck.dataset.deckMode = 'carousel'
+        const trackHeight = track.offsetHeight
+        const viewportH = window.innerHeight
+        step = Math.max(Math.round(trackHeight * 1.15), Math.round(viewportH * 0.55))
+        deck.style.setProperty('--project-step', `${step}px`)
+        deck.style.setProperty('--project-stage-height', `${trackHeight}px`)
+        pinOffset = Number.parseFloat(window.getComputedStyle(stage).top) || 0
+        deckTop = documentTop(deck)
+      } else {
+        delete deck.dataset.deckMode
+        track.style.transform = ''
+        deck.style.removeProperty('--project-step')
+        deck.style.removeProperty('--project-stage-height')
+        step = 0
+        pinOffset = 0
+        tops = items.map((item) => documentTop(item))
+        heights = items.map((item) => item.offsetHeight)
+      }
+    }
+
+    function update() {
+      frame = 0
+      const scrollY = window.scrollY
+      const viewportH = window.innerHeight
+
+      if (carousel) {
+        const count = items.length
+        const raw = (scrollY - (deckTop - pinOffset)) / Math.max(step, 1)
+        const position = Math.min(count - 1, Math.max(0, raw))
+        track.style.transform = `translate3d(${(-position * 100).toFixed(3)}%, 0, 0)`
+        const active = Math.round(position)
+
+        items.forEach((item, index) => {
+          // 0 when entering from the right, 0.5 when centered, 1 when exited left.
+          const progress = clamp01((position - (index - 1)) / 2)
+          item.style.setProperty('--project-progress', progress.toFixed(4))
+          setInert(item, index !== active)
+        })
+        return
+      }
+
+      items.forEach((item, index) => {
+        const top = tops[index]
+        const start = top - viewportH
+        const end = top + heights[index]
+        const progress = clamp01((scrollY - start) / Math.max(end - start, 1))
+        item.style.setProperty('--project-progress', progress.toFixed(4))
+        setInert(item, false)
+      })
+    }
+
+    function schedule() {
+      if (frame) return
+      frame = window.requestAnimationFrame(update)
+    }
+
+    function refresh() {
+      if (frame) {
+        window.cancelAnimationFrame(frame)
+        frame = 0
+      }
+      measure()
+      update()
+    }
+
+    const observer = new ResizeObserver(refresh)
+    observer.observe(deck)
+    observer.observe(track)
+    items.forEach((item) => observer.observe(item))
+
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', refresh)
+    carouselQuery.addEventListener('change', refresh)
+    refresh()
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', refresh)
+      carouselQuery.removeEventListener('change', refresh)
+      delete deck.dataset.deckMode
+      deck.style.removeProperty('--project-step')
+      deck.style.removeProperty('--project-stage-height')
+      track.style.transform = ''
+      if (frame) window.cancelAnimationFrame(frame)
+      items.forEach((item) => {
+        item.style.removeProperty('--project-progress')
+        item.removeAttribute('inert')
+      })
+    }
+  }, [deckRef, itemsKey])
+}
+
+/** Filterable project carousel. Desktop cards pin and slide left while scrolling; smaller screens stack vertically. */
 export function ProjectShowcase({ projects }: { projects: Project[] }) {
   const [active, setActive] = useState<{ project: Project; index: number } | null>(null)
   const [filter, setFilter] = useState(ALL)
+  const deckRef = useRef<HTMLDivElement>(null)
   const tags = useMemo(() => filterTags(projects), [projects])
   const visible = useMemo(
     () => (filter === ALL ? projects : projects.filter((project) => project.tags.includes(filter))),
     [projects, filter]
   )
+
+  useProjectDeck(deckRef, visible)
 
   if (projects.length === 0) {
     return (
@@ -151,56 +301,68 @@ export function ProjectShowcase({ projects }: { projects: Project[] }) {
         </div>
       )}
 
-      <div key={filter} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {visible.map((project, index) => (
-          <TiltCard
-            key={project.name}
-            className="project-item"
-            style={{ '--card-i': index } as CSSProperties}
-          >
-            <article className="flex h-full flex-col rounded-xl py-3">
-              <h3 className="text-base font-semibold">
-                <a
-                  href={project.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={project.name}
-                  className="link-brand block truncate"
-                >
-                  {project.name} →
-                </a>
-              </h3>
-              <ProjectDescription text={project.description} />
-              <ProjectCarousel
-                key={project.name}
-                images={project.images}
-                name={project.name}
-                onImageClick={(index) => setActive({ project, index })}
-                overlay={project.links?.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white transition hover:bg-black/80"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              />
-              <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
-                <Badges items={project.tags} />
-                <button
-                  type="button"
-                  onClick={() => setActive({ project, index: 0 })}
-                  className="link-brand shrink-0 cursor-pointer text-xs font-semibold"
-                >
-                  Details
-                </button>
+      <div
+        ref={deckRef}
+        className="project-deck"
+        style={{ '--project-count': visible.length } as CSSProperties}
+      >
+        <div className="project-stage">
+          <div className="project-track">
+            {visible.map((project) => (
+              <div key={project.name} data-project-item className="project-item">
+                <TiltCard className="project-card">
+                  <article className="project-card__inner grid h-full gap-4 p-4 sm:p-5">
+                    <div className="project-copy min-w-0">
+                      <h3 className="text-base font-semibold">
+                        <a
+                          href={project.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={project.name}
+                          className="link-brand block truncate"
+                        >
+                          {project.name} →
+                        </a>
+                      </h3>
+                      <ProjectDescription text={project.description} />
+                    </div>
+
+                    <div className="project-media min-w-0">
+                      <ProjectCarousel
+                        key={project.name}
+                        images={project.images}
+                        name={project.name}
+                        onImageClick={(imageIndex) => setActive({ project, index: imageIndex })}
+                        overlay={project.links?.map((link) => (
+                          <a
+                            key={link.href}
+                            href={link.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white transition hover:bg-black/80"
+                          >
+                            {link.label}
+                          </a>
+                        ))}
+                      />
+                    </div>
+
+                    <div className="project-card__footer flex flex-wrap items-end justify-between gap-3">
+                      <Badges items={project.tags} />
+                      <button
+                        type="button"
+                        onClick={() => setActive({ project, index: 0 })}
+                        className="link-brand shrink-0 cursor-pointer text-xs font-semibold"
+                      >
+                        Details
+                      </button>
+                    </div>
+                  </article>
+                </TiltCard>
               </div>
-            </article>
-          </TiltCard>
-        ))}
+            ))}
+          </div>
+        </div>
       </div>
 
       {visible.length === 0 && <p className="text-muted mt-4 text-sm">No projects match this filter yet.</p>}
