@@ -3,7 +3,7 @@ export type ProfileJson = {
   title: string
   bio: string
   contact: { email: string; phone: string }
-  links: { github: string; linkedin: string; npm: string; resume: string }
+  links: { github: string; linkedin: string; npm: string }
   githubUsername: string
   stack: Record<string, string[]>
   experience: { role: string; company: string; location: string; period: string }[]

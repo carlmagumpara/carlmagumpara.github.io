@@ -1,12 +1,10 @@
 import type { CSSProperties } from 'react'
-import { FaDownload } from 'react-icons/fa'
 import { FiArrowDownRight, FiMail } from 'react-icons/fi'
 import { HeroTypewriter } from './HeroTypewriter'
 
 type Profile = {
   name: string
   firstName: string
-  resume: string
 }
 
 /** Opening section: name, rotating roles, and calls to action. */
@@ -34,9 +32,6 @@ export function Hero({ profile, roles }: { profile: Profile; roles: string[] }) 
           </a>
           <a href="#contact" className="btn-outline">
             <FiMail aria-hidden="true" /> Contact me
-          </a>
-          <a href={profile.resume} download className="link-brand inline-flex items-center gap-2 text-sm font-semibold">
-            <FaDownload aria-hidden="true" /> Resume
           </a>
         </div>
       </div>
