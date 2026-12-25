@@ -350,6 +350,8 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
             depthPx={compact ? 90 : 140}
             autoAdvance={!pinned}
             loop={!pinned}
+            activeScale={1.16}
+            inactiveScale={0.9}
             progress={pinned ? scrollProgress : undefined}
             onSeek={pinned ? seek : undefined}
             intervalMs={4200}
