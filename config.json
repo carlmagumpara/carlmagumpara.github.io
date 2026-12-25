@@ -167,8 +167,8 @@
     },
     {
       "name": "Nostalgic Tunes",
-      "description": "A personal music library for uploading, organizing, and streaming songs, albums, artists, and genres.",
-      "href": "https://nostalgic-tunes.vercel.app",
+      "description": "A cloud music player. Connect Google Drive, pick the audio files you want, and listen. Nothing is uploaded to the app and no backend is required. The app is a static site that runs entirely in the browser.",
+      "href": "https://nostalgic-tunes.magumparacarlanthony.workers.dev",
       "tags": ["Web App", "Music"],
       "images": ["/projects/nostalgic-tunes.png"]
     },
