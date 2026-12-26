@@ -334,7 +334,7 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       className={`project-runway${pinned ? ' is-pinned' : ''}`}
     >
       <div ref={pinRef} className="project-pin">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-0 flex flex-wrap items-center justify-between gap-3 sm:mb-4">
           <h2 className="label-eyebrow text-label text-base">Projects</h2>
         </div>
 
@@ -345,6 +345,7 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
             maxVisible={7}
             cardWidth={cardWidth}
             cardHeight={cardHeight}
+            stageHeight={compact ? cardHeight + 60 : undefined}
             overlap={compact ? 0.42 : 0.32}
             spreadDeg={compact ? 44 : 58}
             depthPx={compact ? 90 : 140}
