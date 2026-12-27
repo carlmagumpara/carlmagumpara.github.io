@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
+import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from 'framer-motion'
 import { ArrowUpRight, Images } from 'lucide-react'
 import { CardStack, type CardStackItem } from './ui/card-stack'
 import { ProjectModal, type Project } from './ProjectModal'
@@ -12,6 +12,11 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 
 type StackProject = CardStackItem & { project: Project }
 type ScrollMetrics = { top: number; pinTop: number; distance: number; count: number }
+
+function scrollTopForIndex(index: number, metrics: ScrollMetrics) {
+  const bounded = Math.min(metrics.count - 1, Math.max(0, index))
+  return metrics.top - metrics.pinTop + (bounded / Math.max(1, metrics.count - 1)) * metrics.distance
+}
 
 /** Measures the container so the fan deck shrinks gracefully on small screens. */
 function useContainerWidth() {
@@ -146,8 +151,11 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
   const runwayRef = useRef<HTMLDivElement>(null)
   const pinRef = useRef<HTMLDivElement>(null)
   const metricsRef = useRef<ScrollMetrics | null>(null)
-  // Scroll drives card transforms through a motion value, not React state.
-  const scrollProgress = useMotionValue(0)
+  // Scroll drives card transforms through motion values, not React state.
+  // The spring smooths wheel/trackpad steps into a continuous glide for both
+  // the fan deck and each card's screenshot parallax.
+  const rawProgress = useMotionValue(0)
+  const scrollProgress = useSpring(rawProgress, { stiffness: 260, damping: 28, mass: 0.6 })
 
   const items = useMemo<StackProject[]>(
     () =>
@@ -173,7 +181,8 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
     const pin = pinRef.current
 
     if (!pinned || !runway || !pin) {
-      scrollProgress.set(0)
+      rawProgress.set(0)
+      scrollProgress.jump(0)
       metricsRef.current = null
       if (runway) {
         runway.style.height = ''
@@ -184,50 +193,13 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
 
     const count = projects.length
     let frame = 0
-    let snapTimer = 0
-    let snapEndTimer = 0
-    let snapping = false
 
     const readProgress = () => {
       const metrics = metricsRef.current
       if (!metrics) return
       const raw = (window.scrollY - (metrics.top - metrics.pinTop)) / metrics.distance
       const clamped = Math.min(1, Math.max(0, raw))
-      scrollProgress.set(clamped * (metrics.count - 1))
-    }
-
-    const scrollTopForIndex = (index: number, metrics: ScrollMetrics) => {
-      const bounded = Math.min(metrics.count - 1, Math.max(0, index))
-      return metrics.top - metrics.pinTop + (bounded / Math.max(1, metrics.count - 1)) * metrics.distance
-    }
-
-    const endSnap = () => {
-      snapping = false
-      window.clearTimeout(snapEndTimer)
-      snapEndTimer = 0
-    }
-
-    const cancelSnap = () => {
-      if (!snapping) return
-      endSnap()
-      window.clearTimeout(snapTimer)
-    }
-
-    const snapToNearest = () => {
-      const metrics = metricsRef.current
-      if (!metrics) return
-      const raw = (window.scrollY - (metrics.top - metrics.pinTop)) / metrics.distance
-      // Only snap while the deck is pinned; let the page continue freely
-      // before the runway starts and after it releases.
-      if (raw < 0 || raw > 1) return
-      const index = Math.round(Math.min(1, Math.max(0, raw)) * (metrics.count - 1))
-      const targetY = scrollTopForIndex(index, metrics)
-      if (Math.abs(window.scrollY - targetY) < 1) return
-      snapping = true
-      window.scrollTo({ top: targetY, behavior: 'smooth' })
-      window.clearTimeout(snapEndTimer)
-      // Fallback for browsers that do not emit scrollend.
-      snapEndTimer = window.setTimeout(endSnap, 700)
+      rawProgress.set(clamped * (metrics.count - 1))
     }
 
     const measure = () => {
@@ -256,17 +228,6 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
       })
     }
 
-    const onScroll = () => {
-      schedule()
-      if (snapping) return
-      window.clearTimeout(snapTimer)
-      snapTimer = window.setTimeout(snapToNearest, 140)
-    }
-
-    const onScrollEnd = () => {
-      if (snapping) endSnap()
-    }
-
     const refresh = () => {
       if (frame) {
         cancelAnimationFrame(frame)
@@ -279,40 +240,25 @@ export function ProjectStack({ projects }: { projects: Project[] }) {
 
     const observer = new ResizeObserver(refresh)
     observer.observe(pin)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('scrollend', onScrollEnd)
+    window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', refresh)
-    // A user gesture interrupts an in-flight snap; clear the lock so the next
-    // scroll stop can snap again.
-    window.addEventListener('wheel', cancelSnap, { passive: true })
-    window.addEventListener('touchstart', cancelSnap, { passive: true })
-    window.addEventListener('keydown', cancelSnap)
 
     return () => {
       observer.disconnect()
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('scrollend', onScrollEnd)
+      window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', refresh)
-      window.removeEventListener('wheel', cancelSnap)
-      window.removeEventListener('touchstart', cancelSnap)
-      window.removeEventListener('keydown', cancelSnap)
-      window.clearTimeout(snapTimer)
-      window.clearTimeout(snapEndTimer)
       if (frame) cancelAnimationFrame(frame)
       metricsRef.current = null
       runway.style.height = ''
       runway.style.removeProperty('--project-pin-top')
     }
-  }, [pinned, projects.length, scrollProgress])
+  }, [pinned, projects.length, rawProgress, scrollProgress])
 
   function seek(index: number) {
     if (!pinned) return
     const metrics = metricsRef.current
     if (!metrics) return
-    const bounded = Math.min(metrics.count - 1, Math.max(0, index))
-    const top =
-      metrics.top - metrics.pinTop + (bounded / Math.max(1, metrics.count - 1)) * metrics.distance
-    window.scrollTo({ top, behavior: 'smooth' })
+    window.scrollTo({ top: scrollTopForIndex(index, metrics), behavior: 'smooth' })
   }
 
   if (projects.length === 0) {
