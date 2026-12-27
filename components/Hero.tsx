@@ -10,7 +10,7 @@ type Profile = {
 /** Opening section: name, rotating roles, and calls to action. */
 export function Hero({ profile, roles }: { profile: Profile; roles: string[] }) {
   return (
-    <section id="top" className="hero relative flex flex-col items-start gap-10 pt-10 pb-12 lg:pt-16">
+    <section className="hero relative flex flex-col items-start gap-10 pt-10 pb-12 lg:pt-16">
       <div className="hero-grid" aria-hidden="true" />
 
       <div className="hero-copy flex flex-col items-start gap-6">

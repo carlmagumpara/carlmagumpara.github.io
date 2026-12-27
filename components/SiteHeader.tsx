@@ -187,7 +187,7 @@ export function SiteHeader({
   const brandReady = loaderDone
 
   return (
-    <div className="site-shell" data-collapsed={collapsed}>
+    <div id="top" className="site-shell" data-collapsed={collapsed}>
       <span className="scroll-progress" aria-hidden="true" />
 
       <header className="site-topbar flex md:hidden" data-scrolled={scrolled}>
